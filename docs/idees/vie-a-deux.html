@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vie à deux</title>
+<style>
+/* Jetons Océan (repris de src/core/theme/tokens.css). Clair par défaut, sombre selon le système. */
+:root {
+  --font-display: "Source Serif 4 Deck", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  --r-md: 10px; --r-lg: 13px; --r-pill: 999px;
+  color-scheme: light;
+  --bg: #e8eff5; --surface: #ffffff; --surface-2: #f1f6fa; --card: #e9f1f7;
+  --ink: #0a2540; --ink-2: #2b4560; --ink-3: #4d6680; --ink-4: #76899d;
+  --rule: #d5e1eb; --rule-strong: #a7bccd;
+  --accent: #1d6fb8; --accent-ink: #12558f; --accent-tint: #e2eefa;
+  --ok: #1f7350; --ok-tint: #ddefe5; --warn: #8a5600; --warn-tint: #f7ead2; --bad: #b1351f; --bad-tint: #f6e0da;
+  --s2: #c9821b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #06121e; --surface: #0b1b2b; --surface-2: #11263b; --card: #163049;
+    --ink: #e6f0f8; --ink-2: #b3c6d8; --ink-3: #8ba3b9; --ink-4: #64809a;
+    --rule: #1e3650; --rule-strong: #36546f;
+    --accent: #58a6e8; --accent-ink: #8cc3f2; --accent-tint: #133352;
+    --ok: #6cc59e; --ok-tint: #123426; --warn: #e2b65f; --warn-tint: #3a3015; --bad: #f0886d; --bad-tint: #3f2019;
+    --s2: #c98420;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink-2); font-family: var(--font-sans); font-size: 17px; line-height: 1.6; }
+.wrap { max-width: 64rem; margin: 0 auto; padding: 48px 16px 80px; }
+.eyebrow, .lbl { font-family: var(--font-mono); font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.eyebrow { color: var(--accent-ink); }
+h1, h2, h3 { font-family: var(--font-display); color: var(--ink); letter-spacing: -.018em; font-weight: 600; line-height: 1.2; }
+h1 { font-size: clamp(2.3rem, 6vw, 3.6rem); margin: 8px 0 12px; }
+h2 { font-size: clamp(1.6rem, 3.5vw, 2.2rem); margin: 6px 0 12px; }
+h3 { font-size: 1.2rem; margin: 0 0 6px; }
+.lede { font-size: 1.3rem; line-height: 1.45; color: var(--ink-2); max-width: 44rem; }
+section { margin-top: 64px; }
+p { max-width: 44rem; }
+b, strong { color: var(--ink); }
+.note { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--accent); border-radius: var(--r-lg); padding: 14px 18px; max-width: 44rem; }
+.cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.box { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-lg); padding: 18px; }
+.box p { margin: 6px 0 0; font-size: 15.5px; }
+.box ul { margin: 8px 0 0; padding-left: 18px; font-size: 15.5px; }
+ul.plain { padding-left: 20px; max-width: 44rem; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; background: var(--surface); border-radius: var(--r-lg); overflow: hidden; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); background: var(--surface-2); }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+.scroll { overflow-x: auto; }
+
+/* ---------- Téléphones ---------- */
+.phones { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; margin-top: 24px; }
+figure { margin: 0; width: 340px; max-width: 100%; }
+figcaption { margin-top: 12px; font-size: 15px; }
+figcaption .lbl { display: block; color: var(--accent-ink); margin-bottom: 2px; }
+.phone { border-radius: 40px; padding: 8px; background: #0c1722; box-shadow: 0 0 0 1px #24384a, 0 18px 50px rgba(6,18,30,.18); }
+.scr { border-radius: 33px; background: var(--surface); color: var(--ink); min-height: 640px; overflow: hidden; display: flex; flex-direction: column; font-size: 15px; line-height: 1.35; }
+.sb { height: 34px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; }
+.ab { padding: 4px 16px 8px; }
+.ab .lbl { font-size: 11.5px; }
+.ab h4 { font-family: var(--font-display); font-size: 27px; font-weight: 600; margin: 2px 0 0; letter-spacing: -.018em; }
+.pad { padding: 0 14px; flex: 1; }
+.grp { margin: 14px 2px 6px; display: flex; justify-content: space-between; align-items: baseline; }
+.grp .lbl { font-size: 11.5px; }
+.it { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; background: var(--surface-2); border-radius: 14px; }
+.it + .it { margin-top: 8px; }
+.ic { width: 36px; height: 36px; border-radius: 10px; background: var(--card); display: grid; place-items: center; font-size: 19px; flex: none; }
+.it .t { flex: 1; min-width: 0; }
+.it .t b { display: block; font-weight: 600; font-size: 15.5px; }
+.it .t span { color: var(--ink-3); font-size: 13px; }
+.ck { width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
+.ck i { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--rule-strong); display: grid; place-items: center; font-style: normal; font-size: 15px; font-weight: 700; }
+.ck.on i { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--surface); }
+.it.done .t b { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--ink-4); }
+.pill { display: inline-block; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; padding: 1px 8px; border-radius: var(--r-pill); border: 1px solid; line-height: 1.5; white-space: nowrap; }
+.p-ok { background: var(--ok-tint); color: var(--ok); }
+.p-warn { background: var(--warn-tint); color: var(--warn); }
+.p-bad { background: var(--bad-tint); color: var(--bad); }
+.p-acc { background: var(--accent-tint); color: var(--accent-ink); }
+.av { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 13px; background: var(--card); vertical-align: -6px; }
+.memo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.memo div { background: var(--card); border-radius: 12px; padding: 10px; font-size: 13px; color: var(--ink-3); }
+.memo b { display: block; color: var(--ink); font-size: 15px; font-weight: 600; margin-top: 2px; }
+.tabs { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface-2); padding: 8px 2px 14px; font-size: 11px; color: var(--ink-3); text-align: center; margin-top: 14px; }
+.tabs div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tabs .on { color: var(--accent-ink); font-weight: 600; }
+.tabs span { font-size: 18px; }
+.card { background: var(--surface-2); border-radius: 18px; padding: 14px; }
+.card + .card { margin-top: 10px; }
+.mini { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid var(--rule); }
+.mini:first-of-type { border-top: 0; }
+.mini .t { flex: 1; }
+.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.tool { background: var(--surface-2); border-radius: 14px; padding: 10px; font-size: 13px; font-weight: 600; }
+.tool span { display: block; font-size: 20px; margin-bottom: 2px; }
+.tool.new { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fld { margin-top: 12px; }
+.fld .lbl { font-size: 11px; }
+.inp { margin-top: 4px; min-height: 44px; border: 1px solid var(--rule-strong); border-radius: 12px; padding: 10px 12px; background: var(--surface); }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.seg span { min-height: 36px; padding: 7px 12px; border-radius: var(--r-pill); border: 1px solid var(--rule-strong); font-size: 13.5px; }
+.seg .on { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--surface); font-weight: 600; }
+.btn { display: block; text-align: center; margin-top: 18px; min-height: 48px; line-height: 48px; border-radius: var(--r-pill); background: var(--accent-ink); color: var(--surface); font-weight: 600; }
+.hint { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+.sheet-top { width: 40px; height: 4px; border-radius: 4px; background: var(--rule-strong); margin: 10px auto 4px; }
+.hist { display: flex; gap: 6px; margin-top: 6px; }
+.hist i { flex: 1; height: 28px; border-radius: 6px; background: var(--ok-tint); border: 1px solid var(--ok); font-style: normal; font-size: 12px; display: grid; place-items: center; }
+.hist i.skip { background: var(--surface-2); border-color: var(--rule-strong); color: var(--ink-3); }
+.qs li { margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<p class="eyebrow">OhO · idée d'outil · exploration du 16 novembre 2026</p>
+<h1>Vie à deux</h1>
+<p class="lede">Le petit mur des choses qui reviennent dans la maison : sortir les bacs, arroser les plantes, vérifier l'hypothèque. Chaque élément sait quand il tombe, s'il a été fait et par qui.</p>
+<div class="note"><b>Statut :</b> idée seulement, rien n'est codé. Ce document sert de point de départ quand on reprendra le projet. Les questions ouvertes sont en bas.</div>
+
+<section>
+  <p class="eyebrow">1 · Le concept</p>
+  <h2>On ne coche pas un article, on boucle un cycle</h2>
+  <div class="cols">
+    <div class="box"><h3>Ce que c'est</h3><p>Un mur qui montre d'abord ce qui est <b>dû aujourd'hui ou en retard</b>, puis ce qui arrive bientôt, puis des repères utiles. Une case cochée <b>se réarme</b> toute seule pour la prochaine fois.</p></div>
+    <div class="box"><h3>Pas Courses</h3><p>Une liste de courses se vide puis s'oublie. Ici, rien ne disparaît : les poubelles reviennent mardi prochain.</p></div>
+    <div class="box"><h3>Pas l'Agenda</h3><p>L'agenda dit <i>quand</i>. Le mur dit <i>si c'est fait</i>, et ce qui traîne reste visible après la date. Il n'y a pas d'heure.</p></div>
+  </div>
+  <p>Ça recouvre aussi le lot 14 « Dates et rappels » mis de côté dans le plan (anniversaires, renouvellements). Plutôt que deux outils voisins, on les fond en un seul.</p>
+</section>
+
+<section>
+  <p class="eyebrow">2 · Maquettes légères</p>
+  <h2>Trois écrans pour se faire une idée</h2>
+  <div class="phones">
+
+    <figure>
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>8:05</span><span>●●● ▮</span></div>
+        <div class="ab"><div class="lbl">Dimanche 22 novembre</div><h4>Vie à deux</h4></div>
+        <div class="pad">
+          <div class="grp"><span class="lbl">Aujourd'hui</span><span class="lbl">1 / 3</span></div>
+          <div class="it"><span class="ic">🪴</span><div class="t"><b>Arroser les plantes</b><span>Environ tous les 7 jours · <span class="av">🦊</span> Aurélien</span></div><span class="ck"><i></i></span></div>
+          <div class="it"><span class="ic">📞</span><div class="t"><b>Appeler les parents</b><span>Chaque dimanche · les deux</span></div><span class="ck"><i></i></span></div>
+          <div class="it done"><span class="ic">♻️</span><div class="t"><b>Bac bleu</b><span>Fait par <span class="av">🐼</span> Auriane · hier soir</span></div><span class="ck on"><i>✓</i></span></div>
+
+          <div class="grp"><span class="lbl">En retard</span></div>
+          <div class="it"><span class="ic">🌀</span><div class="t"><b>Filtre de la hotte</b><span><span class="pill p-warn">Retard 4 j</span> · tous les 3 mois</span></div><span class="ck"><i></i></span></div>
+
+          <div class="grp"><span class="lbl">Cette semaine</span></div>
+          <div class="it"><span class="ic">🗑️</span><div class="t"><b>Sortir les poubelles</b><span>Mardi · lundi soir de préférence</span></div><span class="ck"><i></i></span></div>
+          <div class="it"><span class="ic">🏠</span><div class="t"><b>Hypothèque</b><span><span class="pill p-acc">Prévu</span> 1 642 $ · jeudi</span></div><span class="ck"><i></i></span></div>
+
+          <div class="grp"><span class="lbl">Repères</span></div>
+          <div class="memo"><div>Code portail<b>4821</b></div><div>Encombrants<b>1er lundi</b></div></div>
+        </div>
+      </div></div>
+      <figcaption><span class="lbl">01 · Le mur</span>Trois groupes par urgence, puis des fiches-repères sans case. Une pastille de couleur a toujours un mot (« Retard 4 j »). La coche fait 44 px.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>7:42</span><span>●●● ▮</span></div>
+        <div class="ab"><div class="lbl">Aurélien &amp; Auriane</div><h4>Bonjour Aurélien</h4></div>
+        <div class="pad">
+          <div class="card">
+            <div class="grp" style="margin-top:0"><span class="lbl" style="color:var(--accent-ink)">Aujourd'hui à deux</span><span class="pill p-warn">1 en retard</span></div>
+            <div class="mini"><span class="ic">🪴</span><span class="t">Arroser les plantes</span><span class="ck"><i></i></span></div>
+            <div class="mini"><span class="ic">📞</span><span class="t">Appeler les parents</span><span class="ck"><i></i></span></div>
+            <div class="mini"><span class="ic">🌀</span><span class="t">Filtre de la hotte <span class="pill p-warn">Retard</span></span><span class="ck"><i></i></span></div>
+          </div>
+          <div class="card">
+            <div class="grp" style="margin-top:0"><span class="lbl" style="color:var(--accent-ink)">Cette semaine</span><span class="lbl">Agenda</span></div>
+            <div style="font-size:14px;color:var(--ink-3)">Mer. · Souper chez Julie<br>Sam. · Marché de Noël</div>
+          </div>
+          <div class="lbl" style="margin:16px 2px 0">Outils</div>
+          <div class="tools">
+            <div class="tool"><span>🛒</span>Courses</div>
+            <div class="tool"><span>📅</span>Agenda</div>
+            <div class="tool"><span>📺</span>À regarder</div>
+            <div class="tool"><span>💳</span>Dépenses</div>
+            <div class="tool"><span>🧳</span>Voyages</div>
+            <div class="tool new"><span>🏡</span>Vie à deux</div>
+          </div>
+        </div>
+        <div class="tabs"><div class="on"><span>⌂</span>Accueil</div><div><span>🛒</span>Courses</div><div><span>📅</span>Agenda</div><div><span>📺</span>À regarder</div><div><span>💳</span>Dépenses</div></div>
+      </div></div>
+      <figcaption><span class="lbl">02 · La carte d'accueil</span>« Aujourd'hui à deux » en tête de l'accueil, avec la coche directe. Le registre prévoit déjà les cartes (<code>homeCard</code>) : l'outil entre dans la grille sans toucher à la barre du bas.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone"><div class="scr" style="background:var(--surface-2)">
+        <div class="sb"><span>20:10</span><span>●●● ▮</span></div>
+        <div class="pad" style="background:var(--surface);border-radius:22px 22px 0 0;margin-top:30px;padding-bottom:16px">
+          <div class="sheet-top"></div>
+          <div class="ab" style="padding-left:2px"><div class="lbl">Nouvel élément</div><h4 style="font-size:23px">Arroser les plantes 🪴</h4></div>
+          <div class="fld"><span class="lbl">Type</span>
+            <div class="seg"><span class="on">À cocher</span><span>Paiement</span><span>Repère</span></div></div>
+          <div class="fld"><span class="lbl">Revient</span>
+            <div class="seg"><span>Chaque semaine</span><span>Toutes les N sem.</span><span>Chaque mois</span><span class="on">Environ tous les…</span></div>
+            <div class="inp">7 jours, compté depuis la dernière fois</div>
+            <div class="hint">Si c'est fait lundi, la prochaine fois tombe le lundi suivant.</div></div>
+          <div class="fld"><span class="lbl">Qui s'en occupe</span>
+            <div class="seg"><span class="on">🦊 Aurélien</span><span>🐼 Auriane</span><span>Les deux</span><span>Chacun son tour</span></div></div>
+          <div class="fld"><span class="lbl">Les 6 dernières fois</span>
+            <div class="hist"><i>✓</i><i>✓</i><i class="skip">passé</i><i>✓</i><i>✓</i><i>✓</i></div></div>
+          <div class="btn">Ajouter au mur</div>
+        </div>
+      </div></div>
+      <figcaption><span class="lbl">03 · Créer un élément</span>Une feuille du bas, trois choix. Le mode « environ tous les… » sert aux plantes et aux filtres ; le mode fixe sert aux bacs. L'historique arrive en v2.</figcaption>
+    </figure>
+
+  </div>
+</section>
+
+<section>
+  <p class="eyebrow">3 · Ce qu'on met sur le mur</p>
+  <h2>Quatre sortes d'éléments</h2>
+  <div class="cols">
+    <div class="box"><h3>🗑️ À cocher</h3><p>La routine. Titre, icône, récurrence, qui s'en occupe, petit délai de grâce. Exemples : poubelles, plantes.</p></div>
+    <div class="box"><h3>🏠 Paiement</h3><p>Pareil, plus un montant prévu, le montant réel au moment de cocher, et « payé par ». Exemple : hypothèque, taxes municipales.</p></div>
+    <div class="box"><h3>📌 Repère</h3><p>Un titre et une valeur, sans case ni date. Fiches épinglées en bas. Exemple : code du portail, numéro du déneigeur.</p></div>
+    <div class="box"><h3>❄️ Saisonnier</h3><p>Une routine active seulement de tel mois à tel mois. Hors saison, elle se range dans « Hors saison ». Exemple : abri d'auto.</p></div>
+  </div>
+  <p>Volontairement, il n'y a <b>pas de tâche ponctuelle</b> : ça ferait doublon avec une liste de Courses.</p>
+</section>
+
+<section>
+  <p class="eyebrow">4 · Les règles</p>
+  <h2>Quand ça revient, et que se passe-t-il si on oublie</h2>
+  <div class="cols">
+    <div class="box"><h3>Rythmes</h3><ul>
+      <li>Chaque semaine, un ou plusieurs jours fixes</li>
+      <li>Toutes les N semaines depuis une date (bac bleu aux deux semaines)</li>
+      <li>Chaque mois le jour X, ou le dernier jour</li>
+      <li>Chaque année à une date</li>
+      <li><b>Environ tous les N jours</b>, compté depuis la dernière coche</li></ul></div>
+    <div class="box"><h3>Fixe ou souple</h3><ul>
+      <li><b>Fixe</b> (bacs) : la date ne glisse pas. Une fois ratée, elle passe en « manquée » à la suivante, sans s'empiler.</li>
+      <li><b>Souple</b> (plantes) : la prochaine date = dernière coche + N jours.</li>
+      <li>Un <b>paiement</b> reste en retard tant qu'il n'est pas coché.</li>
+      <li>« Passer cette fois » pour les vacances, sans culpabiliser.</li></ul></div>
+    <div class="box"><h3>Qui</h3><ul>
+      <li>Une personne, les deux, ou chacun son tour (revient à celui qui ne l'a pas fait la dernière fois).</li>
+      <li>« Fait par » est toujours noté, et la coche apparaît dans le fil d'activité : « Auriane a sorti le bac bleu ».</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <p class="eyebrow">5 · Exemples</p>
+  <h2>De quoi remplir le mur dès le premier jour</h2>
+  <div class="cols">
+    <div class="box"><h3>Collectes</h3><ul><li>Ordures le mardi</li><li>Bac bleu aux deux semaines</li><li>Bac brun : chaque semaine de mai à novembre, aux deux semaines l'hiver</li><li>Encombrants (repère)</li><li>Écocentre au printemps</li></ul></div>
+    <div class="box"><h3>Maison</h3><ul><li>Plantes, environ tous les 7 jours</li><li>Filtre de la hotte, tous les 3 mois</li><li>Filtre de fournaise ou d'échangeur d'air</li><li>Tester les détecteurs aux changements d'heure</li><li>Piles des détecteurs, une fois l'an</li><li>Ramonage à l'automne</li></ul></div>
+    <div class="box"><h3>Saisons</h3><ul><li>Abri d'auto : avant le 1er décembre, à enlever en avril</li><li>Pneus d'hiver avant le 1er décembre</li><li>Déneigement (repère : contrat, téléphone)</li><li>Rentrer les meubles de jardin, fermer les robinets extérieurs</li></ul></div>
+    <div class="box"><h3>Argent</h3><ul><li>Prévision hypothèque (mensuelle ou aux deux semaines)</li><li>Taxes municipales, en versements</li><li>Taxe scolaire</li><li>Assurance habitation (renouvellement)</li><li>Hydro-Québec</li><li>Plaque SAAQ, REER avant la date limite</li></ul></div>
+    <div class="box"><h3>À deux</h3><ul><li>Une sortie en amoureux, environ toutes les 2 semaines</li><li>Appeler les parents le dimanche</li><li>Anniversaires et dates importantes (l'ancien lot 14)</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <p class="eyebrow">6 · Avec les autres outils</p>
+  <h2>Des liens, mais pas de fils emmêlés</h2>
+  <p>La règle du projet : un outil n'importe jamais un autre outil. Voici comment Vie à deux peut parler aux autres sans la casser.</p>
+  <div class="scroll"><table>
+    <tr><th>Idée</th><th>Comment, proprement</th><th>À éviter</th></tr>
+    <tr><td><b>Carte « Aujourd'hui à deux »</b> sur l'accueil</td><td>Le <code>homeCard</code> de l'outil, déjà prévu par le registre.</td><td>—</td></tr>
+    <tr><td><b>Rappel le matin</b> (ou la veille au soir pour les bacs)</td><td>Nouveau mécanisme dans <code>core/push</code> : une tâche planifiée quotidienne. Ne pas prévenir si l'autre a déjà coché. Préférence « Rappels » à part.</td><td>Aujourd'hui les notifications ne partent que des créations du fil d'activité : c'est une extension du socle à décider.</td></tr>
+    <tr><td><b>Hypothèque → Dépenses</b></td><td>Un bouton « Ajouter aux dépenses » qui ouvre Dépenses pré-rempli par un lien (<code>/depenses/nouvelle?montant=…</code>).</td><td>Importer le code de Dépenses ou écrire dans ses tables depuis Vie à deux.</td></tr>
+    <tr><td><b>Filtre à changer → Courses</b></td><td>Même idée : un lien qui ajoute « Filtre hotte » à la liste.</td><td>Toucher aux tables de Courses directement.</td></tr>
+    <tr><td><b>Agenda</b></td><td>Rien : il est en lecture seule (décision A1).</td><td>Lire l'agenda pour deviner « vous êtes en voyage ». Plus tard, peut-être.</td></tr>
+  </table></div>
+  <p>Côté navigation, c'est un sixième outil : il va dans la grille de l'accueil (décision D1), la barre du bas ne bouge pas.</p>
+</section>
+
+<section>
+  <p class="eyebrow">7 · Esquisse technique</p>
+  <h2>Deux tables suffisent</h2>
+  <div class="cols">
+    <div class="box"><h3><code>life_item</code></h3><p>L'élément du mur : <code>kind</code> (routine, money, note), titre, icône, valeur du repère, règle de récurrence en JSON, saison (mois de début, de fin), assigné (une personne, les deux, chacun son tour), montant prévu, délai de grâce, ordre, <code>archived_at</code>, <code>deleted_at</code>.</p></div>
+    <div class="box"><h3><code>life_check</code></h3><p>Une coche : l'élément, l'occurrence visée (<code>due_on</code>), <code>done</code> ou <code>skipped</code>, fait par, quand, montant réel, note. Unique par élément et par date. Décocher = suppression douce.</p></div>
+    <div class="box"><h3>Pas de table d'occurrences</h3><p>La prochaine date se calcule côté client à partir de la règle et de la dernière coche (une fonction pure, facile à tester). Ça marche hors ligne : une coche n'est qu'une insertion dans l'outbox. RLS par <code>household_id</code> comme partout.</p></div>
+  </div>
+</section>
+
+<section>
+  <p class="eyebrow">8 · Découpage</p>
+  <h2>Une v1 petite, une v2 plus riche</h2>
+  <div class="cols">
+    <div class="box"><h3>v1 · le mur qui marche</h3><ul><li>Éléments à cocher et repères</li><li>Rythmes : semaine, N semaines, mois, souple</li><li>Une personne assignée, « fait par »</li><li>Carte d'accueil, temps réel, fil d'activité</li></ul></div>
+    <div class="box"><h3>v2 · le confort</h3><ul><li>Paiements avec montant (hypothèque)</li><li>Saisonnier et annuel (anniversaires)</li><li>Chacun son tour, « passer cette fois »</li><li>Historique des 6 dernières fois</li><li>Rappels push (extension du socle)</li><li>Liens vers Dépenses et Courses</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <p class="eyebrow">9 · À trancher plus tard</p>
+  <h2>Questions pour Aurélien (et Auriane)</h2>
+  <ol class="qs">
+    <li><b>Hypothèque :</b> on veut <i>suivre</i> le montant (il est sans doute prélevé automatiquement) ou seulement <i>vérifier</i> que c'est passé ? Et ça doit finir dans Dépenses, ou ça reste hors des comptes partagés ?</li>
+    <li><b>Qui fait quoi :</b> savoir seulement <i>que</i> c'est fait, ou aussi <i>qui</i>, voire « chacun son tour » ? Un compteur peut vite devenir un sujet de dispute, donc à manier avec douceur.</li>
+    <li><b>Rappels :</b> le matin du jour J suffit, ou plutôt la veille au soir (les bacs se sortent souvent la veille) ? Pour la personne assignée seulement, ou pour les deux ?</li>
+    <li><b>Le nom :</b> « Vie à deux » tient bien dans la grille de l'accueil. On le garde ?</li>
+  </ol>
+</section>
+
+</main>
+</body>
+</html>
