@@ -54,6 +54,44 @@ jobs:
         with:
           node-version: 22
 
+      # Les erreurs les plus probables, dites en clair (sans jamais afficher la chaîne).
+      - name: Vérifier la chaîne de connexion
+        run: |
+          python3 - <<'PY'
+          import os, sys, urllib.parse as up
+          raw = os.environ["SUPABASE_DB_URL"].strip()
+          def fail(msg):
+              print(f"::error::SUPABASE_DB_URL : {msg} (voir docs/SAUVEGARDES.md)")
+              sys.exit(1)
+          if raw != os.environ["SUPABASE_DB_URL"]:
+              fail("espaces ou retour à la ligne autour de la valeur")
+          if raw.startswith(("'", '"')):
+              fail("la valeur est entre guillemets, les retirer")
+          if "[YOUR-PASSWORD]" in raw or "YOUR-PASSWORD" in raw:
+              fail("le mot de passe n'a pas été mis à la place de [YOUR-PASSWORD]")
+          if not raw.startswith(("postgresql://", "postgres://")):
+              fail("ce n'est pas une URI postgresql://")
+          try:
+              url = up.urlsplit(raw)
+              host, port, user = url.hostname or "", url.port, url.username or ""
+          except ValueError:
+              fail("URI illisible : un caractère spécial du mot de passe (# / ? : @) doit être encodé (%23, %2F, %3F, %3A, %40)")
+          if host.startswith("db.") and host.endswith(".supabase.co"):
+              fail("c'est la connexion directe (IPv6, injoignable depuis GitHub) : prendre « Session pooler »")
+          if not host.endswith(".pooler.supabase.com"):
+              print(f"::warning::hôte inattendu ({host}) : la chaîne « Session pooler » finit par .pooler.supabase.com")
+          if port == 6543:
+              fail("port 6543 = « Transaction pooler », pg_dump demande « Session pooler » (port 5432)")
+          if "." not in user:
+              fail("l'utilisateur du pooler s'écrit postgres.<ref du projet>")
+          print(f"chaîne lisible : hôte {host}, port {port or 5432}")
+          PY
+          if ! out=$(psql "$SUPABASE_DB_URL" -Atc 'select 1' 2>&1); then
+            echo "::error::Connexion refusée : $(echo "$out" | head -1)"
+            exit 1
+          fi
+          echo "Connexion OK"
+
       # pg_dump doit être au moins de la version du serveur : on installe la même.
       - name: Client Postgres à la version du serveur
         run: |
