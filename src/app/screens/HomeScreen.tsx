@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ActivityFeed } from '@/core/household/ActivityFeed'
 import { useHousehold } from '@/core/household/useHousehold'
@@ -7,6 +7,12 @@ import { Avatar } from '@/core/ui/Avatar'
 import { ripple } from '@/core/ui/ripple'
 import { PartnerNews } from '@/core/household/PartnerNews'
 import { MemoryCard } from '@/core/memories/MemoryCard'
+import { NudgeBubble } from '@/core/nudge/NudgeBubble'
+import { NudgeSheet } from '@/core/nudge/NudgeSheet'
+import { useNudges } from '@/core/nudge/useNudges'
+import { MilestoneCard, TogetherLine } from '@/core/together/TogetherCards'
+import { Toast } from '@/core/ui/Toast'
+import { useLongPress } from '@/core/ui/useLongPress'
 import { activeTools, tools } from '@/tools/registry'
 
 // Les cartes d'accueil des outils (« Prochain voyage »…), chargées à la demande une fois pour toutes.
@@ -31,6 +37,12 @@ export function HomeScreen() {
   const enabled = activeTools(activations)
   const firstName = me?.profile.display_name ?? ''
   const partner = members.find((m) => m.profile.id !== me?.profile.id)
+  const nudges = useNudges()
+  const [signing, setSigning] = useState(false)
+  const [sent, setSent] = useState<string | null>(null)
+  const closeSent = useCallback(() => setSent(null), [setSent])
+  // Appui long sur le duo d'avatars : un clin d'œil ; le toucher simple garde les Réglages.
+  const longPress = useLongPress(() => partner && setSigning(true))
 
   return (
     <div className="flex flex-col gap-8 px-5 pt-[max(16px,env(safe-area-inset-top))] pb-8">
@@ -42,12 +54,34 @@ export function HomeScreen() {
           <h1 className="font-display text-3xl font-semibold tracking-[var(--ls-head)] text-ink">
             {greeting()} {firstName}
           </h1>
+          <TogetherLine />
+          {nudges.received ? (
+            <NudgeBubble
+              nudge={nudges.received}
+              onSeen={() => nudges.markSeen(nudges.received!)}
+              onReply={() => {
+                void nudges.markSeen(nudges.received!)
+                setSigning(true)
+              }}
+            />
+          ) : null}
           {partner ? <PartnerNews partner={partner} /> : null}
         </div>
+        {partner ? (
+          // Pour le clavier et les lecteurs d'écran, l'appui long a son bouton (visible au focus).
+          <button
+            type="button"
+            onClick={() => setSigning(true)}
+            className="sr-only focus:not-sr-only focus:min-h-11 focus:rounded-pill focus:bg-surface-2 focus:px-3 focus:text-sm focus:font-semibold focus:text-accent-ink"
+          >
+            Clin d’œil à {partner.profile.display_name}
+          </button>
+        ) : null}
         <Link
           to="/reglages"
-          className="flex min-h-11 items-start justify-center rounded-pill"
+          className="flex min-h-11 touch-manipulation items-start justify-center rounded-pill select-none [-webkit-touch-callout:none]"
           aria-label="Réglages"
+          {...longPress}
         >
           {/* Le duo : l'autre glisse derrière son propre avatar. */}
           {partner ? (
@@ -69,6 +103,8 @@ export function HomeScreen() {
           />
         </Link>
       </header>
+
+      <MilestoneCard />
 
       <section className="flex flex-col gap-3" aria-labelledby="outils">
         <SectionTitle count={enabled.length}>Outils</SectionTitle>
@@ -119,6 +155,20 @@ export function HomeScreen() {
         </SectionTitle>
         <ActivityFeed limit={5} />
       </section>
+
+      {partner ? (
+        <NudgeSheet
+          open={signing}
+          partnerName={partner.profile.display_name}
+          onClose={() => setSigning(false)}
+          onSend={async (sign) => {
+            const result = await nudges.send(sign)
+            if (result === 'ok') setSent(`Clin d’œil envoyé à ${partner.profile.display_name}`)
+            return result
+          }}
+        />
+      ) : null}
+      {sent ? <Toast message={sent} onDone={closeSent} duration={3000} /> : null}
     </div>
   )
 }

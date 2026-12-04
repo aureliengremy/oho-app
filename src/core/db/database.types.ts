@@ -67,6 +67,61 @@ export type Database = {
           },
         ]
       }
+      activity_reaction: {
+        Row: {
+          activity_id: string
+          created_at: string
+          deleted_at: string | null
+          household_id: string
+          id: string
+          kind: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          activity_id: string
+          created_at?: string
+          deleted_at?: string | null
+          household_id: string
+          id?: string
+          kind?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          activity_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          household_id?: string
+          id?: string
+          kind?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_reaction_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activity_log"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_reaction_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "household"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_reaction_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attachment: {
         Row: {
           created_at: string
@@ -870,6 +925,7 @@ export type Database = {
           id: string
           name: string
           timezone: string
+          together_since: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -880,6 +936,7 @@ export type Database = {
           id?: string
           name: string
           timezone: string
+          together_since?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -890,6 +947,7 @@ export type Database = {
           id?: string
           name?: string
           timezone?: string
+          together_since?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -1010,6 +1068,54 @@ export type Database = {
           {
             foreignKeyName: "notification_pref_household_id_user_id_fkey"
             columns: ["household_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "membership"
+            referencedColumns: ["household_id", "user_id"]
+          },
+        ]
+      }
+      nudge: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          from_user: string
+          household_id: string
+          id: string
+          seen_at: string | null
+          sign: string
+          to_user: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          from_user?: string
+          household_id: string
+          id?: string
+          seen_at?: string | null
+          sign: string
+          to_user: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          from_user?: string
+          household_id?: string
+          id?: string
+          seen_at?: string | null
+          sign?: string
+          to_user?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nudge_household_id_from_user_fkey"
+            columns: ["household_id", "from_user"]
+            isOneToOne: false
+            referencedRelation: "membership"
+            referencedColumns: ["household_id", "user_id"]
+          },
+          {
+            foreignKeyName: "nudge_household_id_to_user_fkey"
+            columns: ["household_id", "to_user"]
             isOneToOne: false
             referencedRelation: "membership"
             referencedColumns: ["household_id", "user_id"]

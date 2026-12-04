@@ -93,3 +93,20 @@ describe('les notifications', () => {
     expect(screen.getByText(/ajoute d’abord OhO à l’écran d’accueil/)).toBeInTheDocument()
   })
 })
+
+describe('les gestes entre vous deux', () => {
+  it('ont chacun leur interrupteur', async () => {
+    const platform = fakePlatform()
+    const { client, section } = await open(platform)
+    await userEvent.click(within(section).getByRole('button', { name: 'Activer sur ce téléphone' }))
+    const gestures = await within(section).findByRole('list', { name: 'Entre vous deux' })
+    expect(within(gestures).getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual([
+      'Prévenir pour Mercis',
+      'Prévenir pour Clins d’œil',
+      'Prévenir pour Quand Auriane commence les courses',
+      'Prévenir pour Jours de fête',
+    ])
+    await userEvent.click(within(gestures).getByRole('switch', { name: 'Prévenir pour Clins d’œil' }))
+    await waitFor(() => expect(client.rows.notification_pref).toMatchObject([{ tool_key: 'nudge', enabled: false, user_id: 'user-a' }]))
+  })
+})

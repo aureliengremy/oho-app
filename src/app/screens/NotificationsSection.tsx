@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { BellRing, X } from 'lucide-react'
+import { BellRing, CalendarHeart, Heart, ShoppingBasket, Sparkles, X, type LucideIcon } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useClient } from '@/core/client'
 import { useHousehold } from '@/core/household/useHousehold'
@@ -108,6 +108,14 @@ export function NotificationsSection() {
       await queryClient.invalidateQueries({ queryKey: prefKey })
     }, 'Le réglage n’a pas été enregistré. Réessaie.')
 
+  const isOn = (key: string) => prefs.data?.find((p) => p.tool_key === key)?.enabled ?? true
+  // Les gestes du lot 17 : chacun son interrupteur, à côté des outils.
+  const gestures: { key: string; label: string; icon: LucideIcon }[] = [
+    { key: 'thanks', label: 'Mercis', icon: Heart },
+    { key: 'nudge', label: 'Clins d’œil', icon: Sparkles },
+    ...(tools.some((t) => t.key === 'shopping') ? [{ key: 'shopping_run', label: `Quand ${other} commence les courses`, icon: ShoppingBasket }] : []),
+    { key: 'together', label: 'Jours de fête', icon: CalendarHeart },
+  ]
   const permission = support === 'ok' ? platform.permission() : 'default'
   const digest = prefs.data?.find((p) => tools.some((t) => t.key === p.tool_key))?.digest_minutes ?? 5
 
@@ -157,37 +165,25 @@ export function NotificationsSection() {
       {hasDevice ? (
         <>
           <ul className="flex flex-col gap-2" aria-label="Prévenir pour">
-            {tools.map((tool) => {
-              const on = prefs.data?.find((p) => p.tool_key === tool.key)?.enabled ?? true
-              const Icon = tool.icon
-              return (
-                <li key={tool.key}>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={on}
-                    aria-label={`Prévenir pour ${tool.label}`}
-                    disabled={busy}
-                    onClick={() => changePrefs([{ toolKey: tool.key, patch: { enabled: !on } }])}
-                    className="flex min-h-14 w-full items-center gap-3 rounded-lg bg-surface-2 px-4 text-left disabled:opacity-60"
-                  >
-                    <Icon size={20} aria-hidden="true" className="text-accent-ink" />
-                    <span className="flex-1 font-semibold text-ink">{tool.label}</span>
-                    <span className="text-sm text-ink-3">{on ? 'Prévenir' : 'Silence'}</span>
-                    <span className={cn('flex h-7 w-12 items-center rounded-pill p-1', on ? 'bg-accent-ink' : 'bg-rule-strong')} aria-hidden="true">
-                      <span className={cn('size-5 rounded-pill bg-surface transition-transform', on ? 'translate-x-5' : null)} />
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
+            {tools.map((tool) => (
+              <li key={tool.key}>
+                <PrefSwitch icon={tool.icon} label={tool.label} on={isOn(tool.key)} disabled={busy} onToggle={() => changePrefs([{ toolKey: tool.key, patch: { enabled: !isOn(tool.key) } }])} />
+              </li>
+            ))}
+          </ul>
+          <ul className="flex flex-col gap-2" aria-label="Entre vous deux">
+            {gestures.map((g) => (
+              <li key={g.key}>
+                <PrefSwitch icon={g.icon} label={g.label} on={isOn(g.key)} disabled={busy} onToggle={() => changePrefs([{ toolKey: g.key, patch: { enabled: !isOn(g.key) } }])} />
+              </li>
+            ))}
           </ul>
           <label className="flex min-h-14 items-center gap-3 rounded-lg bg-surface-2 px-4">
             <span className="flex-1 text-ink">Les ajouts arrivent</span>
             <select
               value={digest}
               disabled={busy}
-              onChange={(e) => changePrefs(tools.map((t) => ({ toolKey: t.key, patch: { digest_minutes: Number(e.target.value) } })))}
+              onChange={(e) => changePrefs([...tools.map((t) => t.key), 'thanks'].map((key) => ({ toolKey: key, patch: { digest_minutes: Number(e.target.value) } })))}
               className="min-h-11 rounded-md bg-surface px-2 text-sm text-ink"
             >
               {digestChoices.map((c) => (
@@ -227,5 +223,27 @@ export function NotificationsSection() {
         </p>
       ) : null}
     </section>
+  )
+}
+
+/** Un interrupteur de préférence : « Prévenir » ou « Silence ». */
+function PrefSwitch({ icon: Icon, label, on, disabled, onToggle }: { icon: LucideIcon; label: string; on: boolean; disabled: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={`Prévenir pour ${label}`}
+      disabled={disabled}
+      onClick={onToggle}
+      className="flex min-h-14 w-full items-center gap-3 rounded-lg bg-surface-2 px-4 text-left disabled:opacity-60"
+    >
+      <Icon size={20} aria-hidden="true" className="flex-none text-accent-ink" />
+      <span className="flex-1 font-semibold text-ink">{label}</span>
+      <span className="text-sm text-ink-3">{on ? 'Prévenir' : 'Silence'}</span>
+      <span className={cn('flex h-7 w-12 flex-none items-center rounded-pill p-1', on ? 'bg-accent-ink' : 'bg-rule-strong')} aria-hidden="true">
+        <span className={cn('size-5 rounded-pill bg-surface transition-transform', on ? 'translate-x-5' : null)} />
+      </span>
+    </button>
   )
 }
