@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { currentFragment, dropFragment, formatQuantity, parseQuickAdd } from './parse'
+import { currentFragment, dropFragment, formatQuantity, isPastedList, parseQuickAdd } from './parse'
 
 describe('parseQuickAdd', () => {
+  it('lit une liste collée : puces, numéros et lignes vides en moins', () => {
+    expect(parseQuickAdd('- Lait\n• 3 avocats\n\n1. pain\n2) Beurre\n[ ] sel')).toEqual([
+      { label: 'Lait', quantity: null },
+      { label: 'Avocats', quantity: '3' },
+      { label: 'Pain', quantity: null },
+      { label: 'Beurre', quantity: null },
+      { label: 'Sel', quantity: null },
+    ])
+    expect(isPastedList('lait')).toBe(false)
+    expect(isPastedList('lait\n\n')).toBe(false)
+    expect(isPastedList('lait\r\nœufs')).toBe(true)
+  })
+
   it('sépare sur la virgule et met une majuscule', () => {
     expect(parseQuickAdd('lait, œufs,pain')).toEqual([
       { label: 'Lait', quantity: null },

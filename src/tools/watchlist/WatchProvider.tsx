@@ -6,7 +6,7 @@ import { useHousehold } from '@/core/household/useHousehold'
 import { uuidv7 } from '@/core/lib/uuid'
 import { isSettled, useLiveQuery } from '@/core/sync/useSync'
 import { useOptimisticWrites } from '@/core/sync/useOptimisticWrites'
-import { DEFAULT_TONIGHT_MAX, nextSortOrder, type Media, type Platform, type Rating, type WatchData, type WatchItem } from './model'
+import { autoPlatform, DEFAULT_TONIGHT_MAX, nextSortOrder, type Media, type Platform, type Rating, type WatchData, type WatchItem } from './model'
 import { fetchWatchlist, tmdb, WATCH_TABLES, watchKey, writes } from './queries'
 import { WatchContext, type NewItem, type WatchValue } from './useWatch'
 
@@ -100,7 +100,9 @@ export function WatchProvider({ children }: { children: ReactNode }) {
 
       async addFromTmdb(result, platformId) {
         const media = await tmdb.import(client, result)
-        return addItem({ title: media.title, kind: media.media_type === 'tv' ? 'series' : 'movie', platform_id: platformId }, media)
+        // « Plus tard » : si une seule de nos plateformes a le titre selon TMDB, on la choisit.
+        const platform = platformId ?? autoPlatform(media, current()?.platforms ?? [])
+        return addItem({ title: media.title, kind: media.media_type === 'tv' ? 'series' : 'movie', platform_id: platform }, media)
       },
 
       search: (q) => tmdb.search(client, q),

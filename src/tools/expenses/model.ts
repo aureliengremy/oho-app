@@ -180,3 +180,41 @@ export function situation(balance: ReadonlyMap<string, number>, myId: string | n
   if (owed) return { kind: 'owed', transfer: owed }
   return transfers.length > 0 ? { kind: 'others', transfer: transfers[0] } : { kind: 'even' }
 }
+
+/** « 2026-12 » : le mois d'un jour ISO. */
+export const monthOf = (day: string): string => day.slice(0, 7)
+
+/** Le mois d'avant ou d'après (« 2026-12 », -1 → « 2026-11 »). */
+export function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split('-').map(Number)
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1))
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
+/** « décembre 2026 », ou « décembre » seul. */
+export function monthLabel(month: string, withYear = true): string {
+  const [y, m] = month.split('-').map(Number)
+  return new Intl.DateTimeFormat('fr-CA', { month: 'long', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, 15)))
+}
+
+/** Nombre de jours d'un mois. */
+export function daysInMonth(month: string): number {
+  const [y, m] = month.split('-').map(Number)
+  return new Date(Date.UTC(y, m, 0)).getUTCDate()
+}
+
+/** Les dépenses d'un mois. */
+export const inMonth = <T extends { spent_on: string }>(expenses: readonly T[], month: string): T[] => expenses.filter((e) => monthOf(e.spent_on) === month)
+
+/** Somme en devise du carnet. */
+export const sumCents = (expenses: readonly Expense[]): number => expenses.reduce((s, e) => s + (e.book_amount_cents ?? 0), 0)
+
+/**
+ * Comparaison au mois précédent entier (« +12 % ») ; null si le mois d'avant n'a rien.
+ */
+export function monthChange(expenses: readonly Expense[], month: string): { percent: number; previous: string } | null {
+  const previous = shiftMonth(month, -1)
+  const before = sumCents(inMonth(expenses, previous))
+  if (before === 0) return null
+  return { percent: Math.round(((sumCents(inMonth(expenses, month)) - before) / before) * 100), previous }
+}

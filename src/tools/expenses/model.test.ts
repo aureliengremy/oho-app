@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { balances, byDay, computeShares, dayLabel, defaultBook, situation, splitByWeights, splitEqual, suggestTransfers, type ExpensesData } from './model'
+import { balances, byDay, computeShares, dayLabel, daysInMonth, defaultBook, inMonth, monthChange, monthLabel, monthOf, shiftMonth, situation, splitByWeights, splitEqual, suggestTransfers, sumCents, type ExpensesData } from './model'
 
 describe('le partage au centime', () => {
   it('10,00 en trois : 3,34 + 3,33 + 3,33 (plus fort reste)', () => {
@@ -91,5 +91,26 @@ describe('la saisie', () => {
     const trips = [{ id: 't', title: 'Lisbonne', start_date: '2026-11-06', end_date: '2026-11-16', cover_emoji: null }]
     expect(defaultBook({ ...data, books, trips }, '2026-11-09')?.id).toBe('lisbonne')
     expect(defaultBook({ ...data, books, trips }, '2026-10-23')?.id).toBe('quotidien')
+  })
+})
+
+describe('les dépenses du mois', () => {
+  const e = (spent_on: string, cents: number) => ({ spent_on, book_amount_cents: cents }) as unknown as ExpensesData['expenses'][number]
+  const list = [e('2026-10-03', 10_000), e('2026-10-28', 5_000), e('2026-11-02', 18_000), e('2026-12-01', 4_000)]
+
+  it('change de mois et l’écrit en français', () => {
+    expect(monthOf('2026-12-04')).toBe('2026-12')
+    expect(shiftMonth('2026-01', -1)).toBe('2025-12')
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01')
+    expect(monthLabel('2026-12')).toBe('décembre 2026')
+    expect(monthLabel('2026-02', false)).toBe('février')
+    expect(daysInMonth('2028-02')).toBe(29)
+  })
+
+  it('totalise un mois et le compare au mois d’avant', () => {
+    expect(sumCents(inMonth(list, '2026-10'))).toBe(15_000)
+    expect(monthChange(list, '2026-11')).toEqual({ percent: 20, previous: '2026-10' })
+    expect(monthChange(list, '2026-12')).toEqual({ percent: -78, previous: '2026-11' })
+    expect(monthChange(list, '2026-10')).toBeNull()
   })
 })

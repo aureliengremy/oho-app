@@ -1,7 +1,8 @@
 import { useId, useState, type FormEvent } from 'react'
 import { ArrowUp, Plus } from 'lucide-react'
 import { suggest, type CatalogEntry, type Category } from '../model'
-import { currentFragment, dropFragment, parseQuickAdd, type QuickEntry } from '@/core/checklist/parse'
+import { currentFragment, dropFragment, isPastedList, parseQuickAdd, type QuickEntry } from '@/core/checklist/parse'
+import { PasteSheet } from './PasteSheet'
 
 function Highlight({ label, fragment }: { label: string; fragment: string }) {
   const at = label.toLowerCase().indexOf(fragment.toLowerCase())
@@ -18,6 +19,7 @@ function Highlight({ label, fragment }: { label: string; fragment: string }) {
 /**
  * Champ d'ajout collé en bas : « lait, œufs, pain » + Entrée ajoute trois articles.
  * Au-dessus, le catalogue propose ce qu'on a déjà acheté, avec son rayon et sa fréquence.
+ * Coller une liste de plusieurs lignes (SMS, recette) ouvre un aperçu : une ligne, un article.
  */
 export function QuickAdd({
   catalog,
@@ -33,6 +35,7 @@ export function QuickAdd({
   onAdd: (entries: QuickEntry[]) => void
 }) {
   const [text, setText] = useState('')
+  const [pasted, setPasted] = useState<QuickEntry[] | null>(null)
   const listId = useId()
   const fragment = currentFragment(text)
   const suggestions = suggest(catalog, fragment, exclude)
@@ -89,6 +92,14 @@ export function QuickAdd({
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
+            onPaste={(e) => {
+              // Un <input> recolle les lignes entre elles (« LaitPain ») : on intercepte la liste.
+              const clip = e.clipboardData.getData('text')
+              if (!isPastedList(clip)) return
+              e.preventDefault()
+              const parsed = parseQuickAdd(clip)
+              if (parsed.length > 0) setPasted(parsed)
+            }}
             placeholder={placeholder}
             enterKeyHint="done"
             autoComplete="off"
@@ -106,6 +117,7 @@ export function QuickAdd({
           </button>
         ) : null}
       </form>
+      <PasteSheet entries={pasted} catalog={catalog} categories={categories} exclude={exclude} onClose={() => setPasted(null)} onAdd={onAdd} />
     </div>
   )
 }

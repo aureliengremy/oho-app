@@ -194,3 +194,57 @@ describe('listes et rayons', () => {
     ])
   })
 })
+
+describe('coller une liste', () => {
+  it('ouvre un aperçu, retire une ligne, puis ajoute le reste sans doubler ce qui est déjà là', async () => {
+    const { client } = await open()
+    await userEvent.click(quickAdd())
+    await userEvent.paste('- Lait\n- 3 citrons\n- Farine\n- Sel')
+    const sheet = await screen.findByRole('dialog', { name: 'Liste collée' })
+    expect(within(sheet).getByText('Déjà sur la liste, pas ajouté')).toBeInTheDocument()
+    expect(within(sheet).getByText(/3 articles à ajouter/)).toBeInTheDocument()
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Retirer Sel' }))
+    await userEvent.click(within(sheet).getByRole('button', { name: /Ajouter les 2/ }))
+    await waitFor(() => expect(item(client, 'Citrons')?.quantity).toBe('3'))
+    expect(item(client, 'Farine')).toBeDefined()
+    expect(item(client, 'Sel')).toBeUndefined()
+    expect(client.rows.checklist_item.filter((r) => r.label === 'Lait' && r.deleted_at === null)).toHaveLength(1)
+  })
+
+  it('un seul mot se colle dans le champ comme avant', async () => {
+    await open()
+    await userEvent.click(quickAdd())
+    await userEvent.paste('beurre')
+    expect(quickAdd()).toHaveValue('beurre')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('annuler le dernier geste', () => {
+  it('annule un cochage', async () => {
+    const { client } = await open()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Lait' }))
+    await waitFor(() => expect(item(client, 'Lait')?.checked).toBe(true))
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    await waitFor(() => expect(item(client, 'Lait')?.checked).toBe(false))
+    expect(screen.getByRole('checkbox', { name: 'Lait' })).not.toBeChecked()
+  })
+
+  it('remet le panier vidé trop tôt', async () => {
+    const { client } = await open()
+    await userEvent.click(screen.getByRole('button', { name: 'Vider les cochés' }))
+    await waitFor(() => expect(item(client, 'Café')).toBeUndefined())
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    await waitFor(() => expect(item(client, 'Café')?.checked).toBe(true))
+  })
+
+  it('remet un article supprimé depuis sa fiche', async () => {
+    const { client } = await open()
+    await userEvent.click(screen.getByRole('button', { name: 'Modifier Avocats' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer l’article' }))
+    await waitFor(() => expect(item(client, 'Avocats')).toBeUndefined())
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    await waitFor(() => expect(item(client, 'Avocats')).toBeDefined())
+    expect(await screen.findByRole('checkbox', { name: 'Avocats' })).toBeInTheDocument()
+  })
+})

@@ -9,9 +9,11 @@ import { ConnectionBanner, LiveBadge } from '@/core/sync/ConnectionStatus'
 import { BookGate } from './components/BookGate'
 import { BookSheet } from './components/BookSheet'
 import { ExpenseRow } from './components/ExpenseRow'
+import { MonthPicker } from './components/MonthPicker'
+import { useMonth } from './useMonth'
 import { Pill } from './components/Pill'
 import { useExpenses } from './useExpenses'
-import { balances, byDay, dayLabel, situation, totals, type Book, type ExpensesData } from './model'
+import { balances, byDay, dayLabel, inMonth, monthLabel, situation, totals, type Book, type ExpensesData } from './model'
 
 const iconButton = 'flex size-11 items-center justify-center rounded-pill text-ink hover:bg-surface-2'
 
@@ -28,6 +30,9 @@ function BookView({ book, data }: { book: Book; data: ExpensesData }) {
   const myId = me?.profile.id ?? null
   const trip = data.trips.find((t) => t.id === book.trip_id)
   const expenses = data.expenses.filter((e) => e.book_id === book.id)
+  const [month] = useMonth()
+  const monthly = !book.trip_id && expenses.length > 0
+  const shown = monthly ? inMonth(expenses, month) : expenses
   const { total, mine } = totals(data, book.id, myId)
   const state = situation(balances(data, book.id, members.map((m) => m.profile.id)), myId)
   const name = (id: string) => memberById(id)?.profile.display_name ?? 'Ancien membre'
@@ -102,7 +107,11 @@ function BookView({ book, data }: { book: Book; data: ExpensesData }) {
         </div>
       ) : null}
 
-      {expenses.length === 0 ? (
+      {monthly ? <MonthPicker expenses={expenses} currency={book.currency} /> : null}
+
+      {monthly && shown.length === 0 ? (
+        <p className="px-8 py-10 text-center text-ink-2">Rien en {monthLabel(month)}.</p>
+      ) : expenses.length === 0 ? (
         <div className="flex flex-col items-center gap-3 px-8 py-10 text-center">
           <span className="flex size-14 items-center justify-center rounded-[18px] bg-accent-tint text-accent-ink">
             <Wallet size={24} aria-hidden="true" />
@@ -111,7 +120,7 @@ function BookView({ book, data }: { book: Book; data: ExpensesData }) {
           <p className="text-ink-2">Chaque dépense dit qui a payé et comment elle se partage ; le solde se calcule tout seul.</p>
         </div>
       ) : (
-        byDay(expenses, trip?.start_date).map((group) => (
+        byDay(shown, trip?.start_date).map((group) => (
           <section key={group.day} className="px-5 pt-4" aria-label={dayLabel(group.day, trip?.start_date)}>
             <h2 className="flex items-baseline border-b border-rule pb-1">
               <span className="flex-1 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">{dayLabel(group.day, trip?.start_date)}</span>

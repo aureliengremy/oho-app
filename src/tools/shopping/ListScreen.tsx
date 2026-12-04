@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAutoAnimate } from '@formkit/auto-animate/react'
-import { ChevronDown, ChevronUp, Ellipsis, Plus } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronUp, Ellipsis, Plus, Wallet } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useHousehold } from '@/core/household/useHousehold'
 import { ScreenHeader } from '@/core/layout/ScreenHeader'
@@ -93,15 +93,18 @@ export function ListScreen() {
 }
 
 function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
-  const { catalog, pending, updatedAt, error, dismissError, addEntries, toggle, clearChecked, removeItem } = useShopping()
-  const { me, members, memberById } = useHousehold()
+  const { catalog, pending, updatedAt, error, dismissError, addEntries, toggle, clearChecked, removeItem, restoreItems } = useShopping()
+  const { me, members, memberById, activations } = useHousehold()
   const navigate = useNavigate()
   const [editing, setEditing] = useState<Item | null>(null)
   const [options, setOptions] = useState(false)
   const [creating, setCreating] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const [announce, setAnnounce] = useState('')
-  const [toast, setToast] = useState<{ message: string; added: string[]; restored: string[] } | null>(null)
+  // Un seul geste annulable à la fois : le suivant remplace la barre (et rend le précédent définitif).
+  const [toast, setToast] = useState<{ id: number; message: string; undo?: () => void } | null>(null)
+  const toastSeq = useRef(0)
+  const offer = (message: string, undo?: () => void) => setToast({ id: ++toastSeq.current, message, undo })
   const closeToast = useCallback(() => setToast(null), [])
   // Les lignes arrivent et repartent en glissant (auto-animate respecte le mouvement réduit).
   const [animated] = useAutoAnimate<HTMLUListElement>({ duration: 220 })
@@ -121,20 +124,51 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
     const result = addEntries(list.id, entries)
     const message = describeAdd(result)
     setAnnounce(message)
-    if (message) setToast({ message, added: result.addedIds, restored: result.restoredIds })
+    if (!message) return
+    const { addedIds, restoredIds } = result
+    // « Annuler » : les nouveaux articles sont supprimés (suppression douce), les ressortis retournent au panier.
+    offer(
+      message,
+      addedIds.length + restoredIds.length > 0
+        ? () => {
+            for (const item of data.items) {
+              if (addedIds.includes(item.id)) removeItem(item)
+              else if (restoredIds.includes(item.id) && !item.checked) toggle(item)
+            }
+            setAnnounce('Ajout annulé')
+          }
+        : undefined,
+    )
   }
-  // « Annuler » : les nouveaux articles sont supprimés (suppression douce), les ressortis retournent au panier.
-  const undoAdd = ({ added, restored }: { added: string[]; restored: string[] }) => {
-    for (const item of data.items) {
-      if (added.includes(item.id)) removeItem(item)
-      else if (restored.includes(item.id) && !item.checked) toggle(item)
-    }
-    setAnnounce('Ajout annulé')
+  const toggleWithUndo = (item: Item) => {
+    toggle(item)
+    // Le geste inverse : on rend à l'article son état d'avant.
+    offer(`« ${item.label} » ${item.checked ? 'décoché' : 'coché'}`, () => {
+      toggle({ ...item, checked: !item.checked })
+      setAnnounce(`« ${item.label} » remis comme avant`)
+    })
+  }
+  const clearWithUndo = () => {
+    const cleared = cart
+    clearChecked(list.id)
+    setCartOpen(false)
+    setAnnounce('Panier vidé')
+    offer(`${cleared.length} article${cleared.length > 1 ? 's' : ''} retiré${cleared.length > 1 ? 's' : ''} du panier`, () => {
+      restoreItems(cleared)
+      setAnnounce('Panier remis')
+    })
   }
   // Liste finie : tout est dans le panier. On dit qui l'a finie et combien chacun a pris.
   const finished = toBuy.length === 0 && cart.length > 0
   const finisher = lastChecked ? memberById(lastChecked.checked_by) : undefined
   const pair = members.slice(0, 2)
+  // « Courses finies, dépense prête » : un simple lien vers Dépenses (aucun import entre outils).
+  const expensesOn = activations.some((a) => a.tool_key === 'expenses' && a.enabled)
+  const expenseLink = `/depenses/nouvelle?${new URLSearchParams({
+    titre: `Courses · ${list.name}`,
+    categorie: 'shopping',
+    note: cart.map((i) => i.label).join(', '),
+  }).toString()}`
 
   return (
     <div className="flex min-h-[calc(100dvh-56px-env(safe-area-inset-bottom))] flex-col">
@@ -215,6 +249,19 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
                   ? 'Vos achats habituels, en un geste :'
                   : 'Ajoutez des articles avec le champ du bas, séparés par des virgules.'}
             </p>
+            {finished && expensesOn ? (
+              <Link
+                to={expenseLink}
+                className="mt-4 flex min-h-12 w-full items-center gap-3 rounded-lg border border-accent-ink/30 bg-accent-tint px-4 text-accent-ink"
+              >
+                <Wallet size={20} aria-hidden="true" />
+                <span className="flex flex-1 flex-col py-2">
+                  <b className="font-semibold">Noter la dépense</b>
+                  <span className="text-sm text-ink-2">Titre et articles déjà remplis, il reste le montant.</span>
+                </span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </Link>
+            ) : null}
             {suggestions.length > 0 ? (
               <ul className="mt-3 w-full divide-y divide-rule border-y border-rule" aria-label="Achats fréquents">
                 {suggestions.map((s) => (
@@ -240,7 +287,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
               </h2>
               <ul ref={animated}>
                 {section.items.map((item) => (
-                  <ItemRow key={item.id} item={item} pending={pending.has(item.id)} onToggle={() => toggle(item)} onEdit={() => setEditing(item)} />
+                  <ItemRow key={item.id} item={item} pending={pending.has(item.id)} onToggle={() => toggleWithUndo(item)} onEdit={() => setEditing(item)} />
                 ))}
               </ul>
             </section>
@@ -304,11 +351,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
               <Button
                 variant="secondary"
                 className="min-h-11 bg-surface px-4 text-sm"
-                onClick={() => {
-                  clearChecked(list.id)
-                  setCartOpen(false)
-                  setAnnounce('Panier vidé')
-                }}
+                onClick={clearWithUndo}
               >
                 Vider les cochés
               </Button>
@@ -317,7 +360,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
               <div id="panier" className="max-h-[40dvh] overflow-y-auto pb-2">
                 <ul aria-label="Dans le panier">
                   {cart.map((item) => (
-                    <ItemRow key={item.id} item={item} pending={pending.has(item.id)} onToggle={() => toggle(item)} onEdit={() => setEditing(item)} />
+                    <ItemRow key={item.id} item={item} pending={pending.has(item.id)} onToggle={() => toggleWithUndo(item)} onEdit={() => setEditing(item)} />
                   ))}
                 </ul>
                 {lastChecked?.checked_at ? (
@@ -345,15 +388,26 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
 
       {toast ? (
         <Toast
-          key={toast.message + toast.added.join() + toast.restored.join()}
+          key={toast.id}
           message={toast.message}
-          actionLabel={toast.added.length + toast.restored.length > 0 ? 'Annuler' : undefined}
-          onAction={() => undoAdd(toast)}
+          actionLabel={toast.undo ? 'Annuler' : undefined}
+          onAction={toast.undo}
           onDone={closeToast}
         />
       ) : null}
 
-      <ItemSheet item={editing} categories={data.categories} onClose={() => setEditing(null)} />
+      <ItemSheet
+        item={editing}
+        categories={data.categories}
+        onClose={() => setEditing(null)}
+        onRemoved={(item) => {
+          setAnnounce(`« ${item.label} » supprimé`)
+          offer(`« ${item.label} » supprimé`, () => {
+            restoreItems([item])
+            setAnnounce(`« ${item.label} » remis`)
+          })
+        }}
+      />
       <ListOptionsSheet
         list={list}
         open={options}

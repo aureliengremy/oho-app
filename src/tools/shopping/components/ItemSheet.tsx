@@ -8,15 +8,36 @@ import type { Category, Item } from '../model'
 import { useShopping } from '../useShopping'
 
 /** Modifier un article : libellé, quantité, note, rayon ; ou le supprimer. */
-export function ItemSheet({ item, categories, onClose }: { item: Item | null; categories: Category[]; onClose: () => void }) {
+export function ItemSheet({
+  item,
+  categories,
+  onClose,
+  onRemoved,
+}: {
+  item: Item | null
+  categories: Category[]
+  onClose: () => void
+  /** Après « Supprimer l'article » : l'écran propose « Annuler ». */
+  onRemoved?: (item: Item) => void
+}) {
   return (
     <Sheet open={item !== null} onClose={onClose} title={item?.label ?? ''} eyebrow="Article">
-      {item ? <ItemForm key={item.id} item={item} categories={categories} onDone={onClose} /> : null}
+      {item ? <ItemForm key={item.id} item={item} categories={categories} onDone={onClose} onRemoved={onRemoved} /> : null}
     </Sheet>
   )
 }
 
-function ItemForm({ item, categories, onDone }: { item: Item; categories: Category[]; onDone: () => void }) {
+function ItemForm({
+  item,
+  categories,
+  onDone,
+  onRemoved,
+}: {
+  item: Item
+  categories: Category[]
+  onDone: () => void
+  onRemoved?: (item: Item) => void
+}) {
   const { updateItem, removeItem } = useShopping()
   const { memberById } = useHousehold()
   const [label, setLabel] = useState(item.label)
@@ -76,6 +97,7 @@ function ItemForm({ item, categories, onDone }: { item: Item; categories: Catego
           onClick={() => {
             removeItem(item)
             onDone()
+            onRemoved?.(item)
           }}
         >
           Supprimer l’article

@@ -31,6 +31,8 @@ export interface TripsValue {
   removeIdea: (idea: TripIdea) => void
   createPrepList: (trip: Trip) => void
   addPrepItems: (listId: string, input: string) => number
+  /** Reprend la checklist d'un autre voyage : ses éléments, décochés, sans doublon. Renvoie le nombre copié. */
+  copyPrep: (trip: Trip, fromListId: string) => number
   togglePrepItem: (item: PrepItem) => void
   updatePrepItem: (item: PrepItem, patch: Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note'>) => void
   removePrepItem: (item: PrepItem) => void

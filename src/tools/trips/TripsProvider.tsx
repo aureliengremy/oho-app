@@ -194,6 +194,71 @@ export function TripsProvider({ children }: { children: ReactNode }) {
         return items.length
       },
 
+      copyPrep(trip, fromListId) {
+        const data = current()
+        const existing = data?.prepLists.find((l) => l.trip_id === trip.id)
+        const list = existing ?? {
+          id: uuidv7(),
+          household_id: household.id,
+          kind: 'trip_prep' as const,
+          name: 'Préparation',
+          is_default: false,
+          sort_order: 1,
+          trip_id: trip.id,
+          archived_at: null,
+          ...stamps(myId),
+        }
+        const inList = data?.prepItems.filter((i) => i.checklist_id === list.id) ?? []
+        // Même mot, sans tenir compte des majuscules ni des accents.
+        const key = (label: string) => label.trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
+        const known = new Set(inList.map((i) => key(i.label)))
+        let order = nextSortOrder(inList)
+        const source = (data?.prepItems ?? []).filter((i) => i.checklist_id === fromListId).sort((a, b) => a.sort_order - b.sort_order)
+        const items: PrepItem[] = []
+        for (const from of source) {
+          if (known.has(key(from.label))) continue
+          known.add(key(from.label))
+          items.push({
+            id: uuidv7(),
+            household_id: household.id,
+            checklist_id: list.id,
+            label: from.label,
+            quantity: from.quantity,
+            note: from.note,
+            category_id: null,
+            catalog_item_id: null,
+            checked: false,
+            checked_by: null,
+            checked_at: null,
+            sort_order: order++,
+            ...stamps(myId),
+          })
+        }
+        if (items.length === 0) return 0
+        write(
+          (d) => ({ ...d, prepLists: existing ? d.prepLists : [...d.prepLists, list], prepItems: [...d.prepItems, ...items] }),
+          async () => {
+            if (!existing)
+              await writes.insert(client, 'checklist', { id: list.id, household_id: household.id, kind: 'trip_prep', name: list.name, trip_id: trip.id, sort_order: 1 })
+            await writes.insert(
+              client,
+              'checklist_item',
+              items.map((i) => ({
+                id: i.id,
+                household_id: i.household_id,
+                checklist_id: i.checklist_id,
+                label: i.label,
+                quantity: i.quantity,
+                note: i.note,
+                sort_order: i.sort_order,
+              })) as never,
+            )
+          },
+          'La checklist n’a pas été reprise. Réessaie.',
+        )
+        return items.length
+      },
+
       togglePrepItem(item) {
         const checked = !item.checked
         write(

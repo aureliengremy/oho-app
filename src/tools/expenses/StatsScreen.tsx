@@ -1,10 +1,12 @@
 import { useHousehold } from '@/core/household/useHousehold'
 import { ScreenHeader } from '@/core/layout/ScreenHeader'
 import { cn } from '@/core/lib/cn'
-import { daysBetween } from '@/core/lib/day'
+import { daysBetween, isoDay } from '@/core/lib/day'
 import { categoryLabel, formatCents } from '@/core/lib/money'
 import { BookGate } from './components/BookGate'
-import { byCategory, totals, type Book, type ExpensesData } from './model'
+import { MonthPicker } from './components/MonthPicker'
+import { useMonth } from './useMonth'
+import { byCategory, daysInMonth, inMonth, monthLabel, sumCents, type Book, type ExpensesData } from './model'
 
 const round = (cents: number, currency: string) =>
   new Intl.NumberFormat('fr-CA', { style: 'currency', currency, maximumFractionDigits: 0 }).format(Math.round(cents / 100))
@@ -16,12 +18,26 @@ export function StatsScreen() {
 
 function StatsView({ book, data }: { book: Book; data: ExpensesData }) {
   const { members } = useHousehold()
-  const expenses = data.expenses.filter((e) => e.book_id === book.id)
-  const { total, paid } = totals(data, book.id, null)
+  const all = data.expenses.filter((e) => e.book_id === book.id)
+  const [month, current] = useMonth()
+  // Un carnet libre se lit mois par mois ; un carnet de voyage, en entier.
+  const monthly = !book.trip_id && all.length > 0
+  const expenses = monthly ? inMonth(all, month) : all
+  const total = sumCents(expenses)
+  const paid = new Map<string, number>()
+  for (const e of expenses) paid.set(e.paid_by, (paid.get(e.paid_by) ?? 0) + (e.book_amount_cents ?? 0))
   const trip = data.trips.find((t) => t.id === book.trip_id)
   const days = expenses.map((e) => e.spent_on).sort()
-  // Un voyage se moyenne sur ses dates ; un carnet libre, du premier au dernier jour saisi.
-  const span = trip?.start_date ? daysBetween(trip.start_date, trip.end_date ?? trip.start_date) + 1 : days.length > 0 ? daysBetween(days[0], days[days.length - 1]) + 1 : 0
+  // Un voyage se moyenne sur ses dates ; un mois, sur ses jours écoulés ; sinon du premier au dernier jour saisi.
+  const span = trip?.start_date
+    ? daysBetween(trip.start_date, trip.end_date ?? trip.start_date) + 1
+    : monthly
+      ? month === current
+        ? Number(isoDay().slice(8, 10))
+        : daysInMonth(month)
+      : days.length > 0
+        ? daysBetween(days[0], days[days.length - 1]) + 1
+        : 0
   const categories = byCategory(expenses)
   const top = categories[0]?.cents ?? 1
   const foreign = expenses.some((e) => e.currency !== book.currency)
@@ -29,7 +45,14 @@ function StatsView({ book, data }: { book: Book; data: ExpensesData }) {
   return (
     <div className="flex flex-col gap-6 pb-10">
       <ScreenHeader title="Statistiques" eyebrow={book.name} back={`/depenses/${book.id}`} />
-      {expenses.length === 0 ? (
+      {monthly ? (
+        <div className="-mt-3">
+          <MonthPicker expenses={all} currency={book.currency} />
+        </div>
+      ) : null}
+      {monthly && expenses.length === 0 ? (
+        <p className="px-5 text-ink-2">Rien en {monthLabel(month)}.</p>
+      ) : expenses.length === 0 ? (
         <p className="px-5 text-ink-2">Les statistiques apparaîtront avec les premières dépenses.</p>
       ) : (
         <>

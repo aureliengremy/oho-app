@@ -208,6 +208,18 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
         )
       },
 
+      restoreItems(items) {
+        if (items.length === 0) return
+        const ids = items.map((i) => i.id)
+        const known = new Set(ids)
+        write(
+          (d) => ({ ...d, items: [...d.items.filter((i) => !known.has(i.id)), ...items.map((i) => ({ ...i, deleted_at: null }))] }),
+          () => writes.updateItems(client, ids, { deleted_at: null }),
+          items.length > 1 ? 'Les articles ne sont pas revenus. Réessaie.' : `« ${items[0].label} » n’est pas revenu. Réessaie.`,
+          ids.map((id) => op(id, { deleted_at: null })),
+        )
+      },
+
       clearChecked(listId) {
         write(
           (d) => ({ ...d, items: d.items.filter((i) => !(i.checklist_id === listId && i.checked)) }),

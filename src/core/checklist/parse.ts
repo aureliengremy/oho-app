@@ -19,8 +19,11 @@ const leadingCount = /^(\d{1,3})\s+(\p{L}{2,}.*)$/u
 // « avocats x3 », « avocats ×3 »
 const trailingCount = /^(.+?)\s*[x×]\s*(\d{1,3})$/u
 
+// Puces et numéros d'une liste collée : « - lait », « • œufs », « 1. pain », « 2) beurre », « [ ] sel ».
+const bullet = /^(?:[-*•·–—▪◦]|\d{1,2}[.)]|\[[ xX]?\])\s+/u
+
 function parseEntry(raw: string): QuickEntry | null {
-  const text = raw.replace(/\s+/g, ' ').trim()
+  const text = raw.replace(/\s+/g, ' ').trim().replace(bullet, '')
   if (!text) return null
   const lead = leadingCount.exec(text)
   if (lead) return { label: capitalize(lead[2]), quantity: lead[1] }
@@ -59,4 +62,9 @@ export function formatQuantity(quantity: string | null | undefined): string | nu
   const q = quantity?.trim()
   if (!q) return null
   return /^\d+$/.test(q) ? `×${q}` : q
+}
+
+/** Un texte collé qui ressemble à une liste : au moins deux lignes non vides. */
+export function isPastedList(text: string): boolean {
+  return text.split(/\r?\n/).filter((line) => line.trim()).length >= 2
 }

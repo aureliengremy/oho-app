@@ -101,6 +101,24 @@ describe('la fiche voyage', () => {
     expect(live(client, 'checklist').find((l) => l.trip_id === 'trip-japon')).toMatchObject({ kind: 'trip_prep' })
   })
 
+  it('reprend la checklist d’un autre voyage, décochée', async () => {
+    const { client } = await open('/voyages/trip-japon/checklist', 'Japon au printemps')
+    await userEvent.click(screen.getByRole('button', { name: 'Reprendre celle d’un autre voyage' }))
+    const sheet = await screen.findByRole('dialog', { name: /Reprendre une checklist/ })
+    await userEvent.click(within(sheet).getByRole('button', { name: /Lisbonne & Porto.*2 éléments/ }))
+    expect(await screen.findByRole('checkbox', { name: 'Passeports valides' })).not.toBeChecked()
+    await waitFor(() => {
+      const list = live(client, 'checklist').find((l) => l.trip_id === 'trip-japon')
+      expect(list).toMatchObject({ kind: 'trip_prep' })
+      expect(live(client, 'checklist_item').filter((r) => r.checklist_id === list!.id).map((r) => [r.label, r.quantity, r.checked ?? false])).toEqual([
+        ['Passeports valides', null, false],
+        ['Adaptateur prise européenne', '2', false],
+      ])
+    })
+    // Le voyage d'origine ne bouge pas.
+    expect(client.rows.checklist_item.find((r) => r.id === 'p-passeports')).toMatchObject({ checked: true })
+  })
+
   it('réservations : heure du lieu, référence, pièce jointe signée 60 s', async () => {
     const { client } = await open('/voyages/trip-lisbonne/reservations', 'Lisbonne & Porto')
     const card = screen.getByRole('heading', { level: 3, name: 'Vol YUL → LIS' }).closest('li')!

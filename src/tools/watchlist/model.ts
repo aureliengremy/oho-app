@@ -39,7 +39,7 @@ export const DEFAULT_TONIGHT_MAX = 120
 export const TONIGHT_CHOICES = [90, 120, 150, 180] as const
 
 /** URL d'une affiche TMDB ; la taille w342 suffit pour une grille de deux. */
-export function posterUrl(path: string | null | undefined, size: 'w185' | 'w342' | 'w500' = 'w342'): string | null {
+export function posterUrl(path: string | null | undefined, size: 'w92' | 'w185' | 'w342' | 'w500' = 'w342'): string | null {
   return path ? `https://image.tmdb.org/t/p/${size}${path}` : null
 }
 
@@ -105,4 +105,52 @@ export function describeMedia(item: WatchItem, media: Media | undefined): string
 
 export function nextSortOrder(rows: readonly { sort_order: number }[]): number {
   return rows.reduce((max, r) => Math.max(max, r.sort_order), 0) + 1
+}
+
+/** Une plateforme où TMDB voit le titre en abonnement au Canada. */
+export interface Provider {
+  id: number
+  name: string
+  logo_path: string | null
+}
+
+/** Les plateformes de la fiche TMDB (colonne JSON `external_media.providers`). */
+export function providersOf(media: Media | undefined): Provider[] {
+  const raw = media?.providers
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap((p) => {
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return []
+    const { id, name, logo_path } = p as Record<string, unknown>
+    return typeof id === 'number' && typeof name === 'string' ? [{ id, name, logo_path: typeof logo_path === 'string' ? logo_path : null }] : []
+  })
+}
+
+/** Les genres de la fiche TMDB (« Drame », « Comédie »). */
+export function genresOf(media: Media | undefined): string[] {
+  const raw = media?.genres
+  return Array.isArray(raw) ? raw.filter((g): g is string => typeof g === 'string') : []
+}
+
+/**
+ * La plateforme à choisir toute seule à l'ajout : seulement si une seule de nos plateformes
+ * abonnées a le titre selon TMDB ; sinon on laisse « Plus tard ».
+ */
+export function autoPlatform(media: Media | undefined, platforms: readonly Platform[]): string | null {
+  const ids = new Set(providersOf(media).map((p) => p.id))
+  const matches = platforms.filter((p) => p.is_subscribed && p.tmdb_provider_id !== null && ids.has(p.tmdb_provider_id))
+  return matches.length === 1 ? matches[0].id : null
+}
+
+/** Les genres présents parmi des titres, triés, pour le filtre de la liste. */
+export function genresIn(items: readonly WatchItem[], media: readonly Media[]): string[] {
+  const byId = new Map(media.map((m) => [m.id, m]))
+  const all = new Set(items.flatMap((i) => genresOf(i.media_id ? byId.get(i.media_id) : undefined)))
+  return [...all].sort((a, b) => a.localeCompare(b, 'fr'))
+}
+
+/** Le filtre par genre : un titre sans fiche n'apparaît que sans filtre. */
+export function withGenre(items: readonly WatchItem[], media: readonly Media[], genre: string | null): WatchItem[] {
+  if (!genre) return [...items]
+  const byId = new Map(media.map((m) => [m.id, m]))
+  return items.filter((i) => genresOf(i.media_id ? byId.get(i.media_id) : undefined).includes(genre))
 }

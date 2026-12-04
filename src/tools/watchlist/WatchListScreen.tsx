@@ -12,7 +12,7 @@ import { AddSheet } from './components/AddSheet'
 import { DrawSheet } from './components/DrawSheet'
 import { PlatformsSheet } from './components/PlatformsSheet'
 import { Poster } from './components/Poster'
-import { formatMax, formatRuntime, kindLabel, runtimeOf, sortItems, statusLabel, tonight, TONIGHT_CHOICES, type WatchData, type WatchItem, type WatchStatus } from './model'
+import { formatMax, formatRuntime, genresIn, withGenre, kindLabel, runtimeOf, sortItems, statusLabel, tonight, TONIGHT_CHOICES, type WatchData, type WatchItem, type WatchStatus } from './model'
 import { useWatch } from './useWatch'
 
 const statuses: WatchStatus[] = ['to_watch', 'watching', 'watched', 'dropped']
@@ -20,7 +20,7 @@ const statuses: WatchStatus[] = ['to_watch', 'watching', 'watched', 'dropped']
 /** La liste À regarder : statuts, filtre « ce soir », affiches en grille de deux, tirage au sort. */
 export function WatchListScreen() {
   const { data, isPending, isError, refetch, updatedAt, error, dismissError, tonightMax, setTonightMax } = useWatch()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const [sheet, setSheet] = useState<'add' | 'draw' | 'platforms' | null>(null)
   const status = (params.get('statut') as WatchStatus | null) ?? 'to_watch'
   const isTonight = params.get('soir') === '1'
@@ -42,7 +42,20 @@ export function WatchListScreen() {
   }
 
   const tonightItems = tonight(data, tonightMax)
-  const shown = isTonight ? tonightItems : sortItems(data.items.filter((i) => i.status === status))
+  const inTab = isTonight ? tonightItems : sortItems(data.items.filter((i) => i.status === status))
+  // Filtre par genre (fiche TMDB) : seulement les genres présents dans l'onglet, gardé dans l'adresse.
+  const genres = genresIn(inTab, data.media)
+  const genre = params.get('genre') && genres.includes(params.get('genre')!) ? params.get('genre') : null
+  const shown = withGenre(inTab, data.media, genre)
+  const setGenre = (g: string | null) =>
+    setParams(
+      (p) => {
+        if (g) p.set('genre', g)
+        else p.delete('genre')
+        return p
+      },
+      { replace: true },
+    )
   const pool = isTonight ? tonightItems : data.items.filter((i) => i.status === 'to_watch')
   const subscribed = data.platforms.filter((p) => p.is_subscribed).length
 
@@ -123,6 +136,25 @@ export function WatchListScreen() {
               ))}
             </select>
           </label>
+        </div>
+      ) : null}
+
+      {genres.length > 1 ? (
+        <div role="group" aria-label="Filtrer par genre" className="flex gap-2 overflow-x-auto px-5 pb-2">
+          {[null, ...genres].map((g) => (
+            <button
+              key={g ?? 'tous'}
+              type="button"
+              aria-pressed={genre === g}
+              onClick={() => setGenre(g)}
+              className={cn(
+                'min-h-11 flex-none rounded-pill border px-3.5 text-sm font-semibold transition-colors',
+                genre === g ? 'border-accent-ink bg-accent-tint text-accent-ink' : 'border-rule text-ink-2',
+              )}
+            >
+              {g ?? 'Tous'}
+            </button>
+          ))}
         </div>
       ) : null}
 
