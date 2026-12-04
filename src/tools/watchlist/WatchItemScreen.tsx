@@ -13,7 +13,7 @@ import { Button } from '@/core/ui/Button'
 import { SelectField, TextAreaField } from '@/core/ui/Field'
 import { Poster } from './components/Poster'
 import { StatusPill } from './components/StatusPill'
-import { describeMedia, formatRuntime, runtimeOf, statusLabel, type Rating, type WatchData, type WatchItem, type WatchStatus } from './model'
+import { describeMedia, formatRuntime, genresOf, posterUrl, providersOf, runtimeOf, statusLabel, type Rating, type WatchData, type WatchItem, type WatchStatus } from './model'
 import { watchKey } from './queries'
 import { useWatch } from './useWatch'
 import { Skeleton } from '@/core/ui/Skeleton'
@@ -60,6 +60,8 @@ function ItemView({ item, data }: { item: WatchItem; data: WatchData }) {
   const runtime = formatRuntime(runtimeOf(item, media))
   const meta = [platform?.name, runtime ? `${item.kind === 'series' ? '≈ ' : ''}${runtime}` : null].filter(Boolean).join(' · ')
   const seasons = media?.number_of_seasons ?? null
+  const genres = genresOf(media)
+  const providers = providersOf(media)
 
   const setStatus = (status: WatchStatus) => {
     if (status === item.status) return
@@ -79,6 +81,15 @@ function ItemView({ item, data }: { item: WatchItem; data: WatchData }) {
           <StatusPill status={item.status} className="self-start" />
           <h1 className="font-display text-[26px] leading-tight font-semibold tracking-[var(--ls-head)] text-ink">{item.title}</h1>
           <p className="text-sm text-ink-2">{describeMedia(item, media)}</p>
+          {genres.length > 0 ? (
+            <ul aria-label="Genres" className="flex flex-wrap gap-1.5">
+              {genres.map((g) => (
+                <li key={g} className="rounded-pill bg-surface-2 px-2.5 py-0.5 text-xs text-ink-2">
+                  {g}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {meta ? <p className="text-sm text-ink-3">{meta}</p> : null}
           {suggester ? (
             <p className="flex items-center gap-2 text-sm text-ink-3">
@@ -103,6 +114,40 @@ function ItemView({ item, data }: { item: WatchItem; data: WatchData }) {
           <section className="flex flex-col gap-1.5">
             <h2 className="font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">Synopsis · TMDB</h2>
             <p className="text-[15px] leading-relaxed text-ink-2">{media.overview}</p>
+          </section>
+        ) : null}
+
+        {providers.length > 0 ? (
+          <section className="flex flex-col gap-2">
+            <h2 className="font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">Où le voir · TMDB, Canada</h2>
+            <ul className="flex flex-col divide-y divide-rule rounded-lg border border-rule">
+              {providers.map((p) => {
+                const ours = data.platforms.find((pl) => pl.tmdb_provider_id === p.id && pl.is_subscribed)
+                const logo = posterUrl(p.logo_path, 'w92')
+                return (
+                  <li key={p.id} className="flex min-h-12 items-center gap-3 px-3">
+                    {logo ? (
+                      <img src={logo} alt="" loading="lazy" className="size-8 flex-none rounded-sm" />
+                    ) : (
+                      <span className="size-8 flex-none rounded-sm bg-surface-2" aria-hidden="true" />
+                    )}
+                    <span className="flex-1 text-ink">{p.name}</span>
+                    {ours ? (
+                      <span className="rounded-pill bg-ok-tint px-2.5 py-0.5 text-xs font-semibold text-ok">Abonnés</span>
+                    ) : null}
+                    {ours && item.platform_id !== ours.id ? (
+                      <button
+                        type="button"
+                        onClick={() => updateItem(item, { platform_id: ours.id })}
+                        className="min-h-11 px-2 text-sm font-semibold text-accent-ink"
+                      >
+                        Choisir
+                      </button>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
           </section>
         ) : null}
 

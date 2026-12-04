@@ -31,6 +31,8 @@ export interface ShoppingValue {
   toggle: (item: Item) => void
   updateItem: (item: Item, patch: Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note' | 'category_id'>) => void
   removeItem: (item: Item) => void
+  /** Remet des articles supprimés (« Annuler » après une suppression ou « Vider les cochés »). */
+  restoreItems: (items: Item[]) => void
   clearChecked: (listId: string) => void
   createList: (name: string) => string
   renameList: (list: ShoppingList, name: string) => void

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ListChecks } from 'lucide-react'
+import { Copy, ListChecks } from 'lucide-react'
 import { ItemRow } from '@/core/checklist/ItemRow'
 import { Button } from '@/core/ui/Button'
 import { Field } from '@/core/ui/Field'
@@ -10,10 +10,51 @@ import { useTrips } from '../useTrips'
 
 /** Onglet Checklist : la préparation du voyage, même mécanique que les courses (M8 : une par voyage). */
 export function PrepTab({ trip, data }: { trip: Trip; data: TripsData }) {
-  const { createPrepList, addPrepItems, togglePrepItem } = useTrips()
+  const { createPrepList, addPrepItems, togglePrepItem, copyPrep } = useTrips()
   const [editing, setEditing] = useState<PrepItem | null>(null)
   const [announce, setAnnounce] = useState('')
+  const [choosing, setChoosing] = useState(false)
   const list = data.prepLists.find((l) => l.trip_id === trip.id)
+  const items = list ? data.prepItems.filter((i) => i.checklist_id === list.id) : []
+  const sources = reusable(trip, data)
+  const reuse =
+    items.length === 0 && sources.length > 0 ? (
+      <>
+        <Button variant={list ? 'primary' : 'secondary'} onClick={() => setChoosing(true)}>
+          <Copy size={18} aria-hidden="true" />
+          Reprendre celle d’un autre voyage
+        </Button>
+        <Sheet open={choosing} onClose={() => setChoosing(false)} title="Reprendre une checklist" eyebrow="Préparation">
+          <p className="text-ink-2">Les éléments sont copiés décochés ; le voyage d’origine ne change pas.</p>
+          <ul className="divide-y divide-rule border-y border-rule">
+            {sources.map(({ trip: from, listId, count }) => (
+              <li key={listId}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const n = copyPrep(trip, listId)
+                    setChoosing(false)
+                    setAnnounce(`${n} élément${n > 1 ? 's' : ''} repris de ${from.title}`)
+                  }}
+                  className="flex min-h-14 w-full items-center gap-3 text-left hover:bg-surface-2"
+                >
+                  <span className="text-2xl" aria-hidden="true">
+                    {from.cover_emoji ?? '🧳'}
+                  </span>
+                  <span className="flex flex-1 flex-col">
+                    <span className="font-semibold text-ink">{from.title}</span>
+                    <span className="text-sm text-ink-3">
+                      {count} élément{count > 1 ? 's' : ''}
+                      {from.start_date ? ` · ${new Date(`${from.start_date}T12:00:00`).toLocaleDateString('fr-CA', { month: 'long', year: 'numeric' })}` : ''}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      </>
+    ) : null
 
   if (!list) {
     return (
@@ -21,11 +62,14 @@ export function PrepTab({ trip, data }: { trip: Trip; data: TripsData }) {
         <ListChecks size={22} aria-hidden="true" className="text-ink-3" />
         <p className="text-ink-2">Passeports, adaptateur, réserver le chat-sitter : tout ce qu’il faut avant de partir.</p>
         <Button onClick={() => createPrepList(trip)}>Créer la checklist</Button>
+        {reuse}
+        <p role="status" aria-live="polite" className="sr-only">
+          {announce}
+        </p>
       </div>
     )
   }
 
-  const items = data.prepItems.filter((i) => i.checklist_id === list.id)
   const sorted = [...items.filter((i) => !i.checked), ...items.filter((i) => i.checked)]
   const { done, total, percent } = progress(items)
 
@@ -59,6 +103,7 @@ export function PrepTab({ trip, data }: { trip: Trip; data: TripsData }) {
           setAnnounce(n === 0 ? 'Déjà dans la checklist' : n === 1 ? '1 élément ajouté' : `${n} éléments ajoutés`)
         }}
       />
+      {reuse ? <div className="flex flex-col px-5 py-3">{reuse}</div> : null}
       <ul aria-label="Checklist de préparation">
         {sorted.map((item) => (
           <ItemRow key={item.id} item={item} onToggle={() => togglePrepItem(item)} onEdit={() => setEditing(item)} />
@@ -107,4 +152,17 @@ function PrepItemForm({ item, onDone }: { item: PrepItem; onDone: () => void }) 
       </div>
     </form>
   )
+}
+
+/** Les autres voyages dont la checklist n'est pas vide, du plus récent au plus ancien. */
+function reusable(trip: Trip, data: TripsData) {
+  return data.prepLists
+    .filter((l) => l.trip_id && l.trip_id !== trip.id)
+    .map((l) => ({
+      trip: data.trips.find((t) => t.id === l.trip_id),
+      listId: l.id,
+      count: data.prepItems.filter((i) => i.checklist_id === l.id).length,
+    }))
+    .filter((s): s is { trip: Trip; listId: string; count: number } => !!s.trip && s.count > 0)
+    .sort((a, b) => (b.trip.start_date ?? b.trip.created_at).localeCompare(a.trip.start_date ?? a.trip.created_at))
 }

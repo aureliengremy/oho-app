@@ -6,6 +6,7 @@ import { greeting } from '@/core/lib/time'
 import { Avatar } from '@/core/ui/Avatar'
 import { ripple } from '@/core/ui/ripple'
 import { PartnerNews } from '@/core/household/PartnerNews'
+import { MemoryCard } from '@/core/memories/MemoryCard'
 import { activeTools, tools } from '@/tools/registry'
 
 // Les cartes d'accueil des outils (« Prochain voyage »…), chargées à la demande une fois pour toutes.
@@ -103,6 +104,8 @@ export function HomeScreen() {
             <Card key={key} />
           ))}
       </Suspense>
+
+      <MemoryCard />
 
       <section className="flex flex-col gap-2">
         <SectionTitle

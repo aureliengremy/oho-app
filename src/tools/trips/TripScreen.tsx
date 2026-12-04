@@ -8,6 +8,7 @@ import { cn } from '@/core/lib/cn'
 import { ConnectionBanner, LiveBadge } from '@/core/sync/ConnectionStatus'
 import { Button } from '@/core/ui/Button'
 import { StatusPill } from './components/StatusPill'
+import { tripOn, yearAgo } from '@/core/memories/memory'
 import { TripSheet } from './components/TripSheet'
 import { countdown, formatLongRange, isoDay, nights, nightsLabel, statusLabel, suggestedStatus, type Trip, type TripsData } from './model'
 import { tripsKey } from './queries'
@@ -98,6 +99,11 @@ function TripView({ trip, data, tab }: { trip: Trip; data: TripsData; tab: TabSl
         </h1>
         <p className="text-ink-2">{[formatLongRange(trip.start_date, trip.end_date), n, trip.destination].filter(Boolean).join(' · ')}</p>
         {trip.notes ? <p className="text-sm whitespace-pre-line text-ink-3">{trip.notes}</p> : null}
+        {tripOn([trip], yearAgo(today)) ? (
+          <p className="mt-1 self-start rounded-lg bg-accent-tint px-3 py-1.5 text-sm text-accent-ink">
+            <b className="font-semibold">Il y a un an jour pour jour</b>, vous étiez ici.
+          </p>
+        ) : null}
       </div>
 
       {suggestion ? (

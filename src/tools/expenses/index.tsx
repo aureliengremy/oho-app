@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useNavigate } from 'react-router'
+import { Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router'
 import { useState } from 'react'
 import { Wallet } from 'lucide-react'
 import { ScreenHeader } from '@/core/layout/ScreenHeader'
@@ -16,7 +16,7 @@ import { TripBookScreen } from './TripBookScreen'
 import { Skeleton } from '@/core/ui/Skeleton'
 
 /**
- * Outil Dépenses (lot 13) : `/depenses/:bookId`, `/depenses/:bookId/depense/:expenseId|nouvelle`,
+ * Outil Dépenses (lot 13) : `/depenses/nouvelle?titre=…` (depuis un autre outil, dans le carnet par défaut), `/depenses/:bookId`, `/depenses/:bookId/depense/:expenseId|nouvelle`,
  * `/depenses/:bookId/soldes`, `/depenses/:bookId/stats` et `/depenses/voyage/:tripId`.
  */
 export default function ExpensesTool() {
@@ -24,6 +24,7 @@ export default function ExpensesTool() {
     <ExpensesProvider>
       <Routes>
         <Route index element={<Start />} />
+        <Route path="nouvelle" element={<NewInDefaultBook />} />
         <Route path="voyage/:tripId" element={<TripBookScreen />} />
         <Route path=":bookId" element={<BookScreen />} />
         <Route path=":bookId/depense/:expenseId" element={<ExpenseScreen />} />
@@ -33,6 +34,22 @@ export default function ExpensesTool() {
       </Routes>
     </ExpensesProvider>
   )
+}
+
+/**
+ * `/depenses/nouvelle?titre=…&categorie=…&note=…` : une dépense préremplie dans le carnet par défaut
+ * (celui du voyage en cours, sinon le premier). Sert de lien aux autres outils, qui n'importent rien d'ici.
+ */
+function NewInDefaultBook() {
+  const { data } = useExpenses()
+  const [params] = useSearchParams()
+  if (!data) return <Start />
+  // Le carnet du voyage en cours, sinon le premier carnet hors voyage (les courses du quotidien).
+  const today = isoDay()
+  const ongoing = data.trips.find((t) => t.start_date && t.start_date <= today && today <= (t.end_date ?? t.start_date))
+  const book = (ongoing && data.books.find((b) => b.trip_id === ongoing.id)) || data.books.find((b) => !b.trip_id) || defaultBook(data, today)
+  if (!book) return <Navigate to="/depenses" replace />
+  return <Navigate to={`/depenses/${book.id}/depense/nouvelle?${params.toString()}`} replace />
 }
 
 /** `/depenses` : ouvre le carnet du voyage en cours, sinon le premier ; propose d'en créer un s'il n'y en a aucun. */

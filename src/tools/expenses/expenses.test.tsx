@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expenseRows, fakeClient } from '@/test/fakeClient'
 import { renderApp } from '@/test/renderApp'
 
@@ -162,6 +162,29 @@ describe('qui doit quoi', () => {
     const bars = screen.getByRole('region', { name: 'Par catégorie, en CAD' })
     expect(within(bars).getAllByRole('listitem').map((li) => li.firstChild?.textContent)).toEqual(['Logement', 'Transport', 'Restos'])
     expect(flat(screen.getByRole('region', { name: 'Qui a payé, en CAD' }).textContent)).toContain('Auriane · 1 716,99 $')
+  })
+})
+
+describe('les dépenses du mois', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('un carnet hors voyage se lit mois par mois, comparé au mois d’avant', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-15T12:00:00'))
+    await open('/depenses/book-quotidien', 'Dépenses')
+    expect(await screen.findByText('Rien en novembre 2026.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mois précédent, octobre 2026' }))
+    expect(await screen.findByText('Épicerie IGA')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mois suivant, novembre 2026' })).toBeEnabled()
+    // Le solde reste celui de tout le carnet.
+    expect(screen.getByRole('link', { name: /Voir qui doit quoi/ })).toBeInTheDocument()
+  })
+
+  it('« Noter la dépense » des courses ouvre la saisie pré-remplie dans le carnet du quotidien', async () => {
+    const { router } = await open('/depenses/nouvelle?titre=Courses%20%C2%B7%20%C3%89picerie&categorie=shopping&note=Lait%2C%20Pain', 'Nouvelle dépense')
+    expect(router.state.location.pathname).toBe('/depenses/book-quotidien/depense/nouvelle')
+    expect(screen.getByRole('textbox', { name: 'Quoi' })).toHaveValue('Courses · Épicerie')
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('Lait, Pain')
   })
 })
 

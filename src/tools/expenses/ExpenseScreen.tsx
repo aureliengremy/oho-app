@@ -37,13 +37,24 @@ export function ExpenseScreen() {
         const existing = expenseId === 'nouvelle' ? undefined : data.expenses.find((e) => e.id === expenseId && e.book_id === book.id)
         if (expenseId !== 'nouvelle' && !existing && !settled) return <ScreenHeader title={title} back={`/depenses/${book.id}`} />
         if (expenseId !== 'nouvelle' && !existing) return <Navigate to={`/depenses/${book.id}`} replace />
-        return <ExpenseForm key={existing?.id ?? 'nouvelle'} book={book} data={data} existing={existing} booking={booking.data ?? null} />
+        // Lien venu d'un autre outil (« Courses finies, dépense prête ») : titre, catégorie et note préremplis.
+        const prefill: Prefill | null =
+          booking.data ??
+          (expenseId === 'nouvelle' && params.get('titre')
+            ? { title: params.get('titre') ?? '', category: asCategory(params.get('categorie')), amount: null, currency: null, note: params.get('note') }
+            : null)
+        return <ExpenseForm key={existing?.id ?? 'nouvelle'} book={book} data={data} existing={existing} booking={prefill} />
       }}
     </BookGate>
   )
 }
 
-function ExpenseForm({ book, data, existing, booking }: { book: Book; data: ExpensesData; existing?: Expense; booking: BookingPrefill | null }) {
+/** Ce qui préremplit une nouvelle dépense : une réservation (avec son id) ou un lien d'un autre outil. */
+type Prefill = Omit<BookingPrefill, 'id' | 'trip_id'> & { id?: string; note?: string | null }
+
+const asCategory = (value: string | null): Category => (value && (categories as string[]).includes(value) ? (value as Category) : 'other')
+
+function ExpenseForm({ book, data, existing, booking }: { book: Book; data: ExpensesData; existing?: Expense; booking: Prefill | null }) {
   const { saveExpense, removeExpense, rate } = useExpenses()
   const { members, me } = useHousehold()
   const navigate = useNavigate()
@@ -63,7 +74,7 @@ function ExpenseForm({ book, data, existing, booking }: { book: Book; data: Expe
   const [inputs, setInputs] = useState<Record<string, string>>(() => initialInputs(existing, data, memberIds))
   const [category, setCategory] = useState<Category>(existing?.category ?? booking?.category ?? 'food')
   const [spentOn, setSpentOn] = useState(existing?.spent_on ?? isoDay())
-  const [note, setNote] = useState(existing?.note ?? '')
+  const [note, setNote] = useState(existing?.note ?? booking?.note ?? '')
   const [confirming, setConfirming] = useState(false)
 
   const foreign = currency !== book.currency
