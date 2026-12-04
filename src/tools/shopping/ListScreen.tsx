@@ -167,13 +167,13 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
             replace
             aria-current={l.id === list.id ? 'page' : undefined}
             className={cn(
-              'relative flex min-h-11 flex-none items-center gap-1 text-[15px] font-semibold transition-colors',
+              'relative flex min-h-11 min-w-11 flex-none items-center justify-center gap-1 text-[15px] font-semibold transition-colors',
               'after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-pill after:transition-colors',
               l.id === list.id ? 'text-ink after:bg-accent-ink' : 'text-ink-3 after:bg-transparent hover:text-ink-2',
             )}
           >
             {l.name}
-            <sup className="relative -top-1 font-mono text-[10.5px] font-normal text-ink-4 tabular-nums">
+            <sup className="relative -top-1 font-mono text-[10.5px] font-normal text-ink-3 tabular-nums">
               {counts.get(l.id) ?? 0}
             </sup>
           </Link>
@@ -201,7 +201,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
         {toBuy.length === 0 ? (
           <div className="flex flex-col items-start px-5 pt-8 pb-6 text-left">
             <Nazar className="mb-4 size-9" />
-            <p className="font-mono text-[11px] tracking-[var(--ls-eyebrow)] uppercase text-ink-4">
+            <p className="font-mono text-[11px] tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
               {finished ? 'Liste finie' : 'Liste vide'}
             </p>
             <h2 className="mt-1 font-display text-2xl font-semibold tracking-[var(--ls-head)] text-ink">

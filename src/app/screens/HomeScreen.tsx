@@ -17,7 +17,7 @@ function SectionTitle({ children, count, action }: { children: string; count?: n
     <div className="flex items-center gap-2.5">
       <h2 className="font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-2">{children}</h2>
       {count !== undefined ? (
-        <span className="font-mono text-[11px] text-ink-4 tabular-nums">{String(count).padStart(2, '0')}</span>
+        <span className="font-mono text-[11px] text-ink-3 tabular-nums">{String(count).padStart(2, '0')}</span>
       ) : null}
       <span className="h-px flex-1 bg-rule" aria-hidden="true" />
       {action}

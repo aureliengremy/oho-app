@@ -109,7 +109,7 @@ function TripView({ trip, data, tab }: { trip: Trip; data: TripsData; tab: TabSl
           <button
             type="button"
             onClick={() => updateTrip(trip, { status: suggestion })}
-            className="min-h-11 px-2 text-sm font-semibold text-accent-ink"
+            className="min-h-11 min-w-11 px-2 text-sm font-semibold text-accent-ink"
           >
             Oui
           </button>

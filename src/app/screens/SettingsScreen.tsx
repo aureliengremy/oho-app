@@ -65,7 +65,7 @@ export function SettingsScreen() {
               >
                 <Avatar name={m.profile.display_name} chosenInitials={m.profile.initials} emoji={m.profile.avatar_emoji} slot={m.slot} />
                 <span className="flex-1 font-semibold text-ink">{m.profile.display_name}</span>
-                <span className="font-mono text-[10.5px] tracking-[0.1em] uppercase text-ink-4">{slotLabel[m.slot]}</span>
+                <span className="font-mono text-[10.5px] tracking-[0.1em] uppercase text-ink-3">{slotLabel[m.slot]}</span>
               </li>
             ))}
           </ul>
@@ -232,7 +232,7 @@ function ToolsSection() {
     <section className="flex flex-col gap-3">
       <h2 className="flex items-baseline gap-2 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
         Outils de l’espace
-        <span className="ml-auto text-[11px] tracking-normal text-ink-4 tabular-nums">
+        <span className="ml-auto text-[11px] tracking-normal text-ink-3 tabular-nums">
           {tools.filter((t) => activations.some((a) => a.tool_key === t.key && a.enabled)).length} / {tools.length}
         </span>
       </h2>
@@ -253,7 +253,7 @@ function ToolsSection() {
               >
                 <Icon size={20} strokeWidth={1.75} aria-hidden="true" className="text-ink-3" />
                 <span className="flex-1 font-semibold text-ink">{tool.label}</span>
-                <span className="font-mono text-[10.5px] tracking-[0.1em] uppercase text-ink-4">{on ? 'Activé' : 'Masqué'}</span>
+                <span className="font-mono text-[10.5px] tracking-[0.1em] uppercase text-ink-3">{on ? 'Activé' : 'Masqué'}</span>
                 <span className={cn('flex h-7 w-12 items-center rounded-pill p-1', on ? 'bg-accent-ink' : 'bg-rule-strong')} aria-hidden="true">
                   <span className={cn('size-5 rounded-pill bg-surface transition-transform', on ? 'translate-x-5' : null)} />
                 </span>

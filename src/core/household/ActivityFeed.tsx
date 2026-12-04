@@ -41,7 +41,7 @@ export function ActivityFeed({ limit = 5, toolKey }: { limit?: number; toolKey?:
     <div className="flex flex-col gap-4">
       {days.map((day) => (
         <section key={day.key} aria-label={dayLabel(day.entries[0].created_at)}>
-          <h3 className="flex items-center gap-2.5 pb-1 font-mono text-[11px] tracking-[0.12em] uppercase text-ink-4">
+          <h3 className="flex items-center gap-2.5 pb-1 font-mono text-[11px] tracking-[0.12em] uppercase text-ink-3">
             {dayLabel(day.entries[0].created_at)}
             <span className="h-px flex-1 bg-rule" aria-hidden="true" />
           </h3>

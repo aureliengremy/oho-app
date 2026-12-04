@@ -77,13 +77,13 @@ export function WatchListScreen() {
             replace
             aria-current={!isTonight && status === s ? 'page' : undefined}
             className={cn(
-              'relative flex min-h-11 flex-none items-center gap-1 text-[15px] font-semibold transition-colors',
+              'relative flex min-h-11 min-w-11 flex-none items-center justify-center gap-1 text-[15px] font-semibold transition-colors',
               'after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-pill',
               !isTonight && status === s ? 'text-ink after:bg-accent-ink' : 'text-ink-3 after:bg-transparent hover:text-ink-2',
             )}
           >
             {statusLabel[s]}
-            <sup className="relative -top-1 font-mono text-[10.5px] font-normal text-ink-4 tabular-nums">
+            <sup className="relative -top-1 font-mono text-[10.5px] font-normal text-ink-3 tabular-nums">
               {data.items.filter((i) => i.status === s).length}
             </sup>
           </Link>
@@ -93,7 +93,7 @@ export function WatchListScreen() {
           replace
           aria-current={isTonight ? 'page' : undefined}
           className={cn(
-            'relative flex min-h-11 flex-none items-center gap-1.5 text-[15px] font-semibold transition-colors',
+            'relative flex min-h-11 min-w-11 flex-none items-center justify-center gap-1.5 text-[15px] font-semibold transition-colors',
             'after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-pill',
             isTonight ? 'text-ink after:bg-accent-ink' : 'text-ink-3 after:bg-transparent hover:text-ink-2',
           )}
