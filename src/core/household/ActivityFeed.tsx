@@ -1,12 +1,16 @@
+import { useCallback, useState } from 'react'
+import { Heart } from 'lucide-react'
 import { useClient } from '../client'
 import { cn } from '../lib/cn'
 import { clockTime, dayLabel, localDayKey } from '../lib/time'
 import { useLiveQuery } from '../sync/useSync'
 import { Avatar } from '../ui/Avatar'
 import { Skeleton } from '../ui/Skeleton'
+import { Toast } from '../ui/Toast'
 import { describeActivity } from './activity'
 import { fetchRecentActivity, type ActivityEntry } from './queries'
 import { useHousehold } from './useHousehold'
+import { useThanks } from './useThanks'
 
 const threadColor = { a: 'before:bg-person-a/45', b: 'before:bg-person-b/45', other: 'before:bg-rule-strong' } as const
 
@@ -23,6 +27,9 @@ export function ActivityFeed({ limit = 5, toolKey }: { limit?: number; toolKey?:
     queryKey: ['activity', household.id, limit, toolKey ?? 'tout'],
     queryFn: () => fetchRecentActivity(client, household.id, limit, toolKey),
   })
+  const thanks = useThanks(query.data?.map((e) => e.id) ?? [])
+  const [toast, setToast] = useState<{ message: string; undo?: () => void } | null>(null)
+  const closeToast = useCallback(() => setToast(null), [])
 
   if (query.isPending) return <Skeleton label="Chargement de l’activité…" rows={Math.min(limit, 4)} />
   if (query.isError) return <p className="text-ink-3">L’activité ne s’est pas chargée.</p>
@@ -78,26 +85,70 @@ export function ActivityFeed({ limit = 5, toolKey }: { limit?: number; toolKey?:
                       slot={actor?.slot ?? 'other'}
                     />
                   )}
-                  <p className="flex-1 text-ink-2">
-                    {followsSame ? (
-                      <span className="sr-only">{name} </span>
-                    ) : (
-                      <b className="font-semibold text-ink">{name}</b>
-                    )}{' '}
-                    {describeActivity(entry, isMe)}
-                  </p>
+                  <div className="flex flex-1 flex-col">
+                    <p className="text-ink-2">
+                      {followsSame ? (
+                        <span className="sr-only">{name} </span>
+                      ) : (
+                        <b className="font-semibold text-ink">{name}</b>
+                      )}{' '}
+                      {describeActivity(entry, isMe)}
+                    </p>
+                    {isMe
+                      ? thanks.received(entry.id).map((r) => (
+                          <p key={r.id} className="flex items-center gap-1 text-sm text-ink-3">
+                            <Heart size={12} aria-hidden="true" className="fill-current text-accent-ink" />
+                            {memberById(r.user_id)?.profile.display_name ?? 'Quelqu’un'} t’a dit merci
+                          </p>
+                        ))
+                      : null}
+                  </div>
                   <time
                     dateTime={entry.created_at}
                     className="w-11 flex-none pt-0.5 text-right font-mono text-xs whitespace-nowrap tabular-nums text-ink-3"
                   >
                     {clockTime(entry.created_at)}
                   </time>
+                  {actor && !isMe ? (
+                    <ThanksButton
+                      on={thanks.mine(entry.id)}
+                      name={actor.profile.display_name}
+                      onToggle={async (on) => {
+                        if (!on) return thanks.unthank(entry.id)
+                        const ok = await thanks.thank(entry.id)
+                        setToast(
+                          ok
+                            ? { message: `Merci envoyé à ${actor.profile.display_name}`, undo: () => thanks.unthank(entry.id) }
+                            : { message: 'Le merci n’est pas parti. Réessaie.' },
+                        )
+                      }}
+                    />
+                  ) : null}
                 </li>
               )
             })}
           </ul>
         </section>
       ))}
+      {toast ? <Toast message={toast.message} actionLabel={toast.undo ? 'Annuler' : undefined} onAction={toast.undo} onDone={closeToast} /> : null}
     </div>
+  )
+}
+
+/** Le cœur au bout d'une action de l'autre : un merci, retirable. */
+function ThanksButton({ on, name, onToggle }: { on: boolean; name: string; onToggle: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={`Dire merci à ${name}`}
+      onClick={() => onToggle(!on)}
+      className={cn(
+        '-my-2 -mr-2 flex size-11 flex-none items-center justify-center rounded-pill transition-transform active:scale-90',
+        on ? 'text-accent-ink' : 'text-ink-3 hover:text-ink-2',
+      )}
+    >
+      <Heart size={18} aria-hidden="true" className={cn(on && 'oho-pop fill-current')} />
+    </button>
   )
 }

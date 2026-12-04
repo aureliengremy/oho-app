@@ -39,11 +39,48 @@ function list(labels: string[], count: number): string {
   return count > labels.length ? `${quoted.join(', ')}…` : text
 }
 
+/** Les quatre signes du clin d'œil (lot 17). */
+const signs: Record<string, (name: string) => string> = {
+  thinking: (n) => `${n} pense à toi`,
+  good_day: (n) => `${n} te souhaite une bonne journée`,
+  coming: (n) => `${n} arrive`,
+  hug: (n) => `${n} t’envoie un câlin`,
+}
+
+/** Les gestes entre vous deux (lot 17) : merci, clin d'œil, jour de fête, début des courses. */
+function formatGesture(d: Digest): PushMessage | null {
+  const actor = who(d.actor_names)
+  switch (d.tool_key) {
+    case 'thanks': {
+      const body =
+        d.item_count > 1 ? `${actor} te dit merci (${d.item_count}).` : d.labels[0] ? `${actor} te dit merci pour « ${d.labels[0]} ».` : `${actor} te dit merci.`
+      return { title: 'OhO', body, url: '/activite', tag: 'oho-thanks' }
+    }
+    case 'nudge': {
+      const sign = signs[d.labels[d.labels.length - 1] ?? ''] ?? signs.thinking
+      return { title: 'OhO', body: `${sign(actor)}.`, url: '/', tag: 'oho-nudge' }
+    }
+    case 'together':
+      return { title: 'OhO', body: d.labels[0] ? `${d.labels[0]} ensemble aujourd’hui. Bonne fête à vous deux !` : 'Un jour de fête pour vous deux.', url: '/', tag: 'oho-together' }
+    case 'shopping_run':
+      return {
+        title: 'OhO · Courses',
+        body: `${actor} fait les courses${d.labels[0] ? ` · ${d.labels[0]}` : ''} : il manque quelque chose ?`,
+        url: '/courses?ajouter=1',
+        tag: 'oho-shopping-run',
+      }
+    default:
+      return null
+  }
+}
+
 /**
  * « Auriane a ajouté « Lait » aux Courses. »
  * « Auriane a ajouté 3 articles aux Courses : « Lait », « Pain » et « Avocats ». »
  */
 export function formatDigest(d: Digest): PushMessage {
+  const gesture = formatGesture(d)
+  if (gesture) return gesture
   const tool = tools[d.tool_key] ?? { label: 'OhO', path: '/', one: 'un élément', many: 'éléments' }
   const actor = who(d.actor_names)
   const added = d.actor_names.length > 1 ? 'ont ajouté' : 'a ajouté'

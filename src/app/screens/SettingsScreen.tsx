@@ -14,6 +14,7 @@ import { initials } from '@/core/ui/initials'
 import { Button } from '@/core/ui/Button'
 import { tools, type ToolDefinition } from '@/tools/registry'
 import { NotificationsSection } from './NotificationsSection'
+import { StorySection } from './StorySection'
 
 const themes: { value: ThemePreference; label: string }[] = [
   { value: 'system', label: 'Système' },
@@ -70,6 +71,8 @@ export function SettingsScreen() {
             ))}
           </ul>
         </section>
+
+        <StorySection />
 
         <AvatarSection />
 

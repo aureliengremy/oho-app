@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAutoAnimate } from '@formkit/auto-animate/react'
 import { ChevronDown, ChevronRight, ChevronUp, Ellipsis, Plus, Wallet } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useNow } from '@/core/hooks/useNow'
 import { useHousehold } from '@/core/household/useHousehold'
 import { ScreenHeader } from '@/core/layout/ScreenHeader'
 import { ConnectionBanner, LiveBadge } from '@/core/sync/ConnectionStatus'
@@ -158,6 +159,15 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
       setAnnounce('Panier remis')
     })
   }
+  // « Auriane fait les courses » : l'autre a coché ici il y a moins de 30 minutes.
+  const now = useNow()
+  const [params] = useSearchParams()
+  const shopper = (() => {
+    const recent = items
+      .filter((i) => i.checked && i.checked_at && i.checked_by && i.checked_by !== me?.profile.id && now - new Date(i.checked_at).getTime() < 30 * 60_000)
+      .sort((a, b) => (b.checked_at ?? '').localeCompare(a.checked_at ?? ''))[0]
+    return recent ? memberById(recent.checked_by) : undefined
+  })()
   // Liste finie : tout est dans le panier. On dit qui l'a finie et combien chacun a pris.
   const finished = toBuy.length === 0 && cart.length > 0
   const finisher = lastChecked ? memberById(lastChecked.checked_by) : undefined
@@ -221,6 +231,15 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
           <Plus size={18} />
         </button>
       </nav>
+
+      {shopper ? (
+        <p className="oho-toast mx-5 mb-2 flex items-center gap-2 rounded-md bg-accent-tint px-4 py-2 text-sm text-accent-ink">
+          <span className="size-2 flex-none animate-[oho-breathe_2s_ease-in-out_infinite] rounded-pill bg-accent-ink" aria-hidden="true" />
+          <span>
+            <b className="font-semibold">{shopper.profile.display_name} fait les courses</b> : ce que tu ajoutes apparaît sur sa liste.
+          </span>
+        </p>
+      ) : null}
 
       {error ? (
         <div role="alert" className="mx-5 mb-2 flex items-center gap-3 rounded-md bg-bad-tint px-4 py-3 text-bad">
@@ -379,6 +398,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
           exclude={exclude}
           placeholder={list.is_default ? 'Ajouter : lait, œufs, pain…' : 'Ajouter un article…'}
           onAdd={add}
+          autoFocus={params.get('ajouter') === '1'}
         />
       </div>
 

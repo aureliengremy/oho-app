@@ -22,8 +22,9 @@ begin
       (tests.hh(), tests.list(), 'Lait', 100), (tests.hh(), tests.list(), 'Pain', 101), (tests.hh(), tests.list(), 'Avocats', 102);
     update public.checklist_item set checked = true where label = 'Lait' and checklist_id = tests.list() and sort_order = 100;
     reset role;
-    perform tests.assert((select count(*) from public.push_digest) = 1, 'un seul résumé ouvert');
-    select * into v_digest from public.push_digest;
+    perform tests.assert((select count(*) from public.push_digest where tool_key = 'shopping') = 1, 'un seul résumé d''ajouts ouvert');
+    delete from public.push_digest where tool_key = 'shopping_run';
+    select * into v_digest from public.push_digest where tool_key = 'shopping';
     perform tests.assert(v_digest.user_id = v_al, 'pour Aurélien, pas pour l''autrice');
     perform tests.assert(v_digest.item_count = 3 and v_digest.labels = array['Lait', 'Pain', 'Avocats'], 'trois ajouts, cocher ne compte pas');
     perform tests.assert(v_digest.actor_ids = array[v_an] and v_digest.tool_key = 'shopping', 'qui et quel outil');

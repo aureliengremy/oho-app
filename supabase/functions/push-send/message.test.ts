@@ -27,3 +27,27 @@ describe('le message regroupé', () => {
     expect([201, 404, 410, 429, 500].map(outcome)).toEqual(['ok', 'gone', 'gone', 'failed', 'failed'])
   })
 })
+
+describe('les gestes entre vous deux', () => {
+  const gesture = (tool_key: string, patch: Partial<typeof digest> = {}) => formatDigest({ ...digest, tool_key, actor_names: ['Aurélien'], ...patch })
+
+  it('merci : la ligne remerciée, ou le nombre', () => {
+    expect(gesture('thanks', { labels: ['Lait'] })).toEqual({ title: 'OhO', body: 'Aurélien te dit merci pour « Lait ».', url: '/activite', tag: 'oho-thanks' })
+    expect(gesture('thanks', { item_count: 3 }).body).toBe('Aurélien te dit merci (3).')
+  })
+
+  it('clin d’œil : le dernier signe', () => {
+    expect(gesture('nudge', { labels: ['thinking'] }).body).toBe('Aurélien pense à toi.')
+    expect(gesture('nudge', { labels: ['thinking', 'hug'], item_count: 2 }).body).toBe('Aurélien t’envoie un câlin.')
+  })
+
+  it('jour de fête et début des courses', () => {
+    expect(gesture('together', { actor_names: [], labels: ['1 an'] }).body).toBe('1 an ensemble aujourd’hui. Bonne fête à vous deux !')
+    expect(gesture('shopping_run', { actor_names: ['Auriane'], labels: ['Épicerie'] })).toEqual({
+      title: 'OhO · Courses',
+      body: 'Auriane fait les courses · Épicerie : il manque quelque chose ?',
+      url: '/courses?ajouter=1',
+      tag: 'oho-shopping-run',
+    })
+  })
+})

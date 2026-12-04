@@ -27,7 +27,10 @@ export function QuickAdd({
   exclude,
   placeholder,
   onAdd,
+  autoFocus = false,
 }: {
+  /** Ouvert depuis la notification « … fait les courses » : la saisie est déjà active. */
+  autoFocus?: boolean
   catalog: CatalogEntry[]
   categories: Category[]
   exclude: ReadonlySet<string>
@@ -101,6 +104,7 @@ export function QuickAdd({
               if (parsed.length > 0) setPasted(parsed)
             }}
             placeholder={placeholder}
+            autoFocus={autoFocus}
             enterKeyHint="done"
             autoComplete="off"
             aria-controls={fragment && suggestions.length > 0 ? listId : undefined}
