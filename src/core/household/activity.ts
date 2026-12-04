@@ -16,7 +16,15 @@ function ofName(name: string): string {
   return /^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(name) ? `d’${name}` : `de ${name}`
 }
 
-export function describeActivity(entry: Pick<ActivityEntry, 'action' | 'entity_label'>): string {
+/**
+ * « a coché Lait », ou « as coché Lait » quand c'est soi (`you`) : le fil dit alors « Tu as coché Lait ».
+ */
+export function describeActivity(entry: Pick<ActivityEntry, 'action' | 'entity_label'>, you = false): string {
+  const text = describeThirdPerson(entry)
+  return you ? text.replace(/^a /, 'as ') : text
+}
+
+function describeThirdPerson(entry: Pick<ActivityEntry, 'action' | 'entity_label'>): string {
   if (entry.action === 'imported') return entry.entity_label ? `a restauré la sauvegarde du ${entry.entity_label}` : 'a restauré une sauvegarde'
   if (entry.action === 'cleared') return entry.entity_label ? `a vidé le panier ${ofName(entry.entity_label)}` : 'a vidé le panier'
   const verb = verbs[entry.action] ?? 'a modifié'

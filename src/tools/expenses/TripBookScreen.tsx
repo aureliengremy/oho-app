@@ -2,6 +2,7 @@ import { Navigate, useParams, useSearchParams } from 'react-router'
 import { ScreenHeader } from '@/core/layout/ScreenHeader'
 import { Button } from '@/core/ui/Button'
 import { useExpenses } from './useExpenses'
+import { Skeleton } from '@/core/ui/Skeleton'
 
 /**
  * `/depenses/voyage/:tripId` : le lien de la fiche voyage. Ouvre le carnet du voyage, ou propose
@@ -23,9 +24,7 @@ export function TripBookScreen() {
     return (
       <>
         <ScreenHeader title="Dépenses" back="/depenses" />
-        <p role="status" className="px-5 py-6 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
-          Chargement des dépenses…
-        </p>
+        <Skeleton label="Chargement des dépenses…" className="px-5 py-4" />
       </>
     )
   }

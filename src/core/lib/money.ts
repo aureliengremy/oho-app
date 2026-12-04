@@ -30,6 +30,21 @@ export function formatMoney(amount: number, currency: string): string {
   }
 }
 
+/** Le montant et sa devise séparés (« 115,50 » et « $ »), pour aligner les virgules en colonne. */
+export function splitMoney(cents: number, currency: string): { number: string; symbol: string } {
+  try {
+    const parts = new Intl.NumberFormat('fr-CA', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).formatToParts(cents / 100)
+    const symbol = parts.filter((p) => p.type === 'currency').map((p) => p.value).join('')
+    const number = parts
+      .filter((p) => p.type !== 'currency' && p.type !== 'literal')
+      .map((p) => p.value)
+      .join('')
+    return { number, symbol }
+  } catch {
+    return { number: (cents / 100).toFixed(2), symbol: currency }
+  }
+}
+
 export const formatCents = (cents: number, currency: string) => formatMoney(cents / 100, currency)
 
 /** « 64 », « 64,5 », « 1 486,00 » → centièmes ; null si ce n'est pas un montant positif à deux décimales au plus. */

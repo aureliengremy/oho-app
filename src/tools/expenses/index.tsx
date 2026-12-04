@@ -13,6 +13,7 @@ import { useExpenses } from './useExpenses'
 import { defaultBook } from './model'
 import { StatsScreen } from './StatsScreen'
 import { TripBookScreen } from './TripBookScreen'
+import { Skeleton } from '@/core/ui/Skeleton'
 
 /**
  * Outil Dépenses (lot 13) : `/depenses/:bookId`, `/depenses/:bookId/depense/:expenseId|nouvelle`,
@@ -45,9 +46,7 @@ function Start() {
     <>
       <ScreenHeader title="Dépenses" />
       {isPending ? (
-        <p role="status" className="px-5 py-6 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
-          Chargement des dépenses…
-        </p>
+        <Skeleton label="Chargement des dépenses…" className="px-5 py-4" />
       ) : isError ? (
         <div className="flex flex-col items-start gap-3 px-5 py-6">
           <p className="text-ink-2">Les dépenses ne se sont pas chargées. Vérifie la connexion puis réessaie.</p>

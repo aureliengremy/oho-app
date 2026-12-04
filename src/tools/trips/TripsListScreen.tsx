@@ -9,6 +9,7 @@ import { StatusPill } from './components/StatusPill'
 import { TripSheet } from './components/TripSheet'
 import { countdown, dDay, formatDateRange, groupLabel, groupTrips, isoDay, nights, nightsLabel, statusLabel, type Trip, type TripStatus } from './model'
 import { useTrips } from './useTrips'
+import { Skeleton } from '@/core/ui/Skeleton'
 
 const filters: (TripStatus | 'all')[] = ['all', 'idea', 'planned', 'ongoing', 'done']
 
@@ -25,9 +26,7 @@ export function TripsListScreen() {
       <>
         <ScreenHeader title="Voyages" />
         {isPending ? (
-          <p role="status" className="px-5 py-6 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
-            Chargement des voyages…
-          </p>
+          <Skeleton label="Chargement des voyages…" className="px-5 py-4" />
         ) : (
           <div className="flex flex-col items-start gap-3 px-5 py-6">
             <p className="text-ink-2">Les voyages ne se sont pas chargés. Vérifie la connexion puis réessaie.</p>

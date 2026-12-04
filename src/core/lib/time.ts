@@ -16,3 +16,25 @@ export function greeting(date: Date = new Date()): string {
   const hour = date.getHours()
   return hour >= 18 || hour < 5 ? 'Bonsoir' : 'Bonjour'
 }
+
+/** Clé du jour local (« 2026-12-04 ») pour regrouper le fil d'activité par jour. */
+export function localDayKey(iso: string): string {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Intertitre du journal : « Aujourd’hui », « Hier », puis « mar. 2 déc. ». */
+export function dayLabel(iso: string, now: Date = new Date()): string {
+  const key = localDayKey(iso)
+  if (key === localDayKey(now.toISOString())) return 'Aujourd’hui'
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  if (key === localDayKey(yesterday.toISOString())) return 'Hier'
+  return new Date(iso).toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'short' })
+}
+
+/** Heure exacte du journal (« 14 h 05 »), « à l’instant » sous la minute. */
+export function clockTime(iso: string, now: Date = new Date()): string {
+  if (Math.abs(now.getTime() - new Date(iso).getTime()) < 60_000) return 'à l’instant'
+  return new Date(iso).toLocaleTimeString('fr-CA', { hour: 'numeric', minute: '2-digit' })
+}

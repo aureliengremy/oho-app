@@ -7,6 +7,7 @@ import { Button } from '@/core/ui/Button'
 import { useExpenses } from '../useExpenses'
 import type { Book, ExpensesData } from '../model'
 import { expensesKey } from '../queries'
+import { Skeleton } from '@/core/ui/Skeleton'
 
 /** Charge le carnet de l'adresse (`:bookId`) avant d'afficher l'écran ; revient à la liste s'il n'existe plus. */
 export function BookGate({ title, children }: { title: string; children: (book: Book, data: ExpensesData) => ReactNode }) {
@@ -22,9 +23,7 @@ export function BookGate({ title, children }: { title: string; children: (book: 
       <>
         <ScreenHeader title={title} back="/depenses" />
         {!isError ? (
-          <p role="status" className="px-5 py-6 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
-            Chargement des dépenses…
-          </p>
+          <Skeleton label="Chargement des dépenses…" className="px-5 py-4" />
         ) : (
           <div className="flex flex-col items-start gap-3 px-5 py-6">
             <p className="text-ink-2">Les dépenses ne se sont pas chargées. Vérifie la connexion puis réessaie.</p>

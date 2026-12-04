@@ -86,7 +86,25 @@ function BalancesView({ book, data }: { book: Book; data: ExpensesData }) {
       </section>
 
       {transfers.length === 0 ? (
-        <p className="mx-5 rounded-md bg-ok-tint px-4 py-3 text-ok">Vous êtes quittes sur ce carnet.</p>
+        <div className="group mx-5 flex items-center gap-3 rounded-lg bg-ok-tint p-4">
+          <span className="flex transition-transform duration-200 group-hover:-translate-y-0.5" aria-hidden="true">
+            {members.slice(0, 2).map((m, i) => (
+              <Avatar
+                key={m.profile.id}
+                name={m.profile.display_name}
+                chosenInitials={m.profile.initials}
+                emoji={m.profile.avatar_emoji}
+                slot={m.slot}
+                size="lg"
+                className={cn('ring-2 ring-ok-tint', i > 0 && '-ml-3')}
+              />
+            ))}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <Pill tone="ok" className="self-start bg-surface">Quittes</Pill>
+            <p className="text-sm text-ink-2">Vous êtes quittes sur ce carnet. Personne ne doit rien à personne.</p>
+          </span>
+        </div>
       ) : (
         transfers.map((t) => (
           <section key={`${t.from}-${t.to}`} aria-label="Remboursement suggéré" className="mx-5 flex flex-col gap-2 rounded-lg border border-accent-ink/30 bg-accent-tint px-4 py-4">

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { ChevronDown, ChevronUp, Ellipsis, Plus, ShoppingCart } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { useAutoAnimate } from '@formkit/auto-animate/react'
+import { ChevronDown, ChevronUp, Ellipsis, Plus } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useHousehold } from '@/core/household/useHousehold'
 import { ScreenHeader } from '@/core/layout/ScreenHeader'
@@ -7,6 +8,10 @@ import { ConnectionBanner, LiveBadge } from '@/core/sync/ConnectionStatus'
 import { cn } from '@/core/lib/cn'
 import { relativeTime } from '@/core/lib/time'
 import { Button } from '@/core/ui/Button'
+import { Nazar } from '@/core/ui/Nazar'
+import { Skeleton } from '@/core/ui/Skeleton'
+import { Toast } from '@/core/ui/Toast'
+import { Avatar } from '@/core/ui/Avatar'
 import { ItemRow } from '@/core/checklist/ItemRow'
 import { ItemSheet } from './components/ItemSheet'
 import { ListOptionsSheet, NewListSheet } from './components/ListSheets'
@@ -45,9 +50,7 @@ export function ListScreen() {
     return (
       <>
         <ScreenHeader title="Courses" />
-        <p role="status" className="px-5 py-6 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
-          Chargement des listes…
-        </p>
+        <Skeleton label="Chargement des listes…" className="px-5 py-4" rows={5} />
       </>
     )
   }
@@ -90,14 +93,18 @@ export function ListScreen() {
 }
 
 function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
-  const { catalog, pending, updatedAt, error, dismissError, addEntries, toggle, clearChecked } = useShopping()
-  const { memberById } = useHousehold()
+  const { catalog, pending, updatedAt, error, dismissError, addEntries, toggle, clearChecked, removeItem } = useShopping()
+  const { me, members, memberById } = useHousehold()
   const navigate = useNavigate()
   const [editing, setEditing] = useState<Item | null>(null)
   const [options, setOptions] = useState(false)
   const [creating, setCreating] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const [announce, setAnnounce] = useState('')
+  const [toast, setToast] = useState<{ message: string; added: string[]; restored: string[] } | null>(null)
+  const closeToast = useCallback(() => setToast(null), [])
+  // Les lignes arrivent et repartent en glissant (auto-animate respecte le mouvement réduit).
+  const [animated] = useAutoAnimate<HTMLUListElement>({ duration: 220 })
 
   useEffect(() => rememberList(list.id), [list.id])
 
@@ -110,7 +117,24 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
   const suggestions = toBuy.length === 0 ? frequent(catalog, exclude) : []
   const lastChecked = cart.length === 0 ? null : cart[0]
 
-  const add = (entries: Parameters<typeof addEntries>[1]) => setAnnounce(describeAdd(addEntries(list.id, entries)))
+  const add = (entries: Parameters<typeof addEntries>[1]) => {
+    const result = addEntries(list.id, entries)
+    const message = describeAdd(result)
+    setAnnounce(message)
+    if (message) setToast({ message, added: result.addedIds, restored: result.restoredIds })
+  }
+  // « Annuler » : les nouveaux articles sont supprimés (suppression douce), les ressortis retournent au panier.
+  const undoAdd = ({ added, restored }: { added: string[]; restored: string[] }) => {
+    for (const item of data.items) {
+      if (added.includes(item.id)) removeItem(item)
+      else if (restored.includes(item.id) && !item.checked) toggle(item)
+    }
+    setAnnounce('Ajout annulé')
+  }
+  // Liste finie : tout est dans le panier. On dit qui l'a finie et combien chacun a pris.
+  const finished = toBuy.length === 0 && cart.length > 0
+  const finisher = lastChecked ? memberById(lastChecked.checked_by) : undefined
+  const pair = members.slice(0, 2)
 
   return (
     <div className="flex min-h-[calc(100dvh-56px-env(safe-area-inset-bottom))] flex-col">
@@ -132,7 +156,10 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
       />
       <ConnectionBanner updatedAt={updatedAt} />
 
-      <nav aria-label="Listes de courses" className="flex gap-2 overflow-x-auto px-5 pt-1 pb-2">
+      <nav
+        aria-label="Listes de courses"
+        className="flex items-end gap-5 overflow-x-auto border-b border-rule px-5 [mask-image:linear-gradient(to_right,black_85%,transparent)] pr-10"
+      >
         {data.lists.map((l) => (
           <Link
             key={l.id}
@@ -140,19 +167,22 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
             replace
             aria-current={l.id === list.id ? 'page' : undefined}
             className={cn(
-              'flex min-h-11 flex-none items-center gap-2 rounded-pill border px-4 text-[15px] font-semibold',
-              l.id === list.id ? 'border-accent-ink bg-accent-tint text-accent-ink' : 'border-rule text-ink-2',
+              'relative flex min-h-11 min-w-11 flex-none items-center justify-center gap-1 text-[15px] font-semibold transition-colors',
+              'after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-pill after:transition-colors',
+              l.id === list.id ? 'text-ink after:bg-accent-ink' : 'text-ink-3 after:bg-transparent hover:text-ink-2',
             )}
           >
             {l.name}
-            <span className="font-mono text-xs tabular-nums">{counts.get(l.id) ?? 0}</span>
+            <sup className="relative -top-1 font-mono text-[10.5px] font-normal text-ink-3 tabular-nums">
+              {counts.get(l.id) ?? 0}
+            </sup>
           </Link>
         ))}
         <button
           type="button"
           onClick={() => setCreating(true)}
           aria-label="Nouvelle liste"
-          className="flex size-11 flex-none items-center justify-center rounded-pill border border-rule text-ink-2"
+          className="mb-0.5 flex size-11 flex-none items-center justify-center rounded-pill text-ink-3 hover:bg-surface-2"
         >
           <Plus size={18} />
         </button>
@@ -169,26 +199,32 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
 
       <div className="flex-1 pb-4">
         {toBuy.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 px-8 py-10 text-center">
-            <span className="flex size-14 items-center justify-center rounded-[18px] bg-accent-tint text-accent-ink">
-              <ShoppingCart size={24} aria-hidden="true" />
-            </span>
-            <h2 className="font-display text-xl font-semibold text-ink">Rien à acheter</h2>
+          <div className="flex flex-col items-start px-5 pt-8 pb-6 text-left">
+            <Nazar className="mb-4 size-9" />
+            <p className="font-mono text-[11px] tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
+              {finished ? 'Liste finie' : 'Liste vide'}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-semibold tracking-[var(--ls-head)] text-ink">
+              {finished ? 'Tout y est !' : 'Rien à acheter'}
+            </h2>
+            <div className="my-3.5 h-px w-7 bg-rule-strong" aria-hidden="true" />
             <p className="text-ink-2">
-              {suggestions.length > 0
-                ? 'Vos achats habituels, en un geste :'
-                : 'Ajoutez des articles avec le champ du bas, séparés par des virgules.'}
+              {finished
+                ? 'Le frigo vous dit merci.'
+                : suggestions.length > 0
+                  ? 'Vos achats habituels, en un geste :'
+                  : 'Ajoutez des articles avec le champ du bas, séparés par des virgules.'}
             </p>
             {suggestions.length > 0 ? (
-              <ul className="flex flex-wrap justify-center gap-2" aria-label="Achats fréquents">
+              <ul className="mt-3 w-full divide-y divide-rule border-y border-rule" aria-label="Achats fréquents">
                 {suggestions.map((s) => (
                   <li key={s.id}>
                     <button
                       type="button"
                       onClick={() => add([{ label: s.label, quantity: null }])}
-                      className="flex min-h-11 items-center gap-1.5 rounded-pill border border-rule px-4 text-ink"
+                      className="flex min-h-11 w-full items-center gap-2 text-left text-ink hover:text-accent-ink"
                     >
-                      <Plus size={14} aria-hidden="true" />
+                      <Plus size={15} className="text-accent-ink" aria-hidden="true" />
                       {s.label}
                     </button>
                   </li>
@@ -202,7 +238,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
               <h2 className="px-4 pt-3.5 pb-1 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
                 {section.category?.name ?? 'Sans rayon'}
               </h2>
-              <ul>
+              <ul ref={animated}>
                 {section.items.map((item) => (
                   <ItemRow key={item.id} item={item} pending={pending.has(item.id)} onToggle={() => toggle(item)} onEdit={() => setEditing(item)} />
                 ))}
@@ -214,7 +250,44 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
 
       <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 flex flex-col">
         {cart.length > 0 ? (
-          <div className="bg-surface-2">
+          <div className="relative bg-surface-2">
+            {finished ? (
+              <div className="flex items-center gap-3 border-b border-rule px-4 py-3">
+                <span className="flex">
+                  {pair.map((m, i) => (
+                    <Avatar
+                      key={m.profile.id}
+                      name={m.profile.display_name}
+                      chosenInitials={m.profile.initials}
+                      emoji={m.profile.avatar_emoji}
+                      slot={m.slot}
+                      className={cn('ring-2 ring-surface-2', i > 0 && '-ml-2')}
+                    />
+                  ))}
+                </span>
+                <p className="flex-1 text-sm text-ink-2">
+                  {finisher ? (
+                    <>
+                      Finie par{' '}
+                      <b className="font-semibold text-ink">{finisher.profile.id === me?.profile.id ? 'toi' : finisher.profile.display_name}</b>
+                    </>
+                  ) : (
+                    'Tout est dans le panier'
+                  )}
+                </p>
+                <span className="rounded-pill bg-ok-tint px-2.5 py-1 text-xs font-semibold text-ok">Finie</span>
+                {/* Quelques points aux couleurs de vous deux, une seule fois. */}
+                <span className="pointer-events-none absolute inset-x-0 top-0 flex justify-around" aria-hidden="true">
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <span
+                      key={i}
+                      className={cn('oho-confetti size-1.5 rounded-full', i % 2 ? 'bg-person-b' : 'bg-person-a')}
+                      style={{ animationDelay: `${i * 70}ms` }}
+                    />
+                  ))}
+                </span>
+              </div>
+            ) : null}
             <div className="flex min-h-14 items-center gap-2 pr-2 pl-2">
               <button
                 type="button"
@@ -269,6 +342,16 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
       <p role="status" aria-live="polite" className="sr-only">
         {announce}
       </p>
+
+      {toast ? (
+        <Toast
+          key={toast.message + toast.added.join() + toast.restored.join()}
+          message={toast.message}
+          actionLabel={toast.added.length + toast.restored.length > 0 ? 'Annuler' : undefined}
+          onAction={() => undoAdd(toast)}
+          onDone={closeToast}
+        />
+      ) : null}
 
       <ItemSheet item={editing} categories={data.categories} onClose={() => setEditing(null)} />
       <ListOptionsSheet
