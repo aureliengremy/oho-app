@@ -15,6 +15,10 @@ PWA mobile d'abord pour deux personnes (Aurélien et Auriane) qui partagent des 
 - `npm run test:e2e` : parcours Playwright sur téléphone simulé, contre ce Supabase local (voir `docs/LOT-08.md`). La CI les lance aussi.
 - `npm run screenshots` : regénère les captures du manifeste (`public/screenshots/`), sur une base fraîche (`npx supabase db reset`).
 
+## Production
+- **Jamais de migration ni de déploiement de fonction en prod sans sauvegarde juste avant** : `scripts/prod-deployer.sh` (sauvegarde, puis `db push`, puis fonctions). Voir `docs/SAUVEGARDES.md`.
+- Chaque fusion dans `main` déclenche aussi la sauvegarde chiffrée (workflow « Sauvegarde de la base »).
+
 ## Architecture
 - `src/core/` : le socle partagé (client Supabase, env, thème, utilitaires, plus tard auth, espace, sync, layout).
 - `src/tools/<clé>/` : un dossier par outil (`shopping`, `trips`, `watchlist`, `expenses`), avec ses écrans, hooks et requêtes.

@@ -1,0 +1,99 @@
+name: Sauvegarde de la base
+
+# Sauvegarde complète de la prod avant chaque mise en ligne (docs/SAUVEGARDES.md) :
+#   - à chaque push sur main (chaque fusion de PR, donc chaque déploiement Vercel) ;
+#   - à la demande (bouton « Run workflow », ou scripts/prod-sauvegarder.sh) ;
+#   - chaque lundi, en filet de sécurité.
+# Contenu : toutes les données du schéma public, les comptes (auth.users,
+# auth.identities), la structure (pour référence) et les fichiers du Storage (pièces jointes). Le tout est chiffré
+# avant d'être déposé : le dépôt est public, une sauvegarde en clair serait lisible.
+#
+# Secrets à créer (Settings → Secrets and variables → Actions) :
+#   SUPABASE_DB_URL            chaîne « Session pooler » du projet (avec le mot de passe)
+#   SUPABASE_SERVICE_ROLE_KEY  clé service (pour lire le Storage)
+#   BACKUP_PASSPHRASE          phrase de passe du chiffrement, à garder aussi ailleurs
+#   SUPABASE_URL               déjà posé pour le ping
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: sauvegarde
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sauvegarde:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Vérifier les secrets
+        run: |
+          missing=""
+          for v in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY BACKUP_PASSPHRASE; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets manquants :$missing (voir docs/SAUVEGARDES.md)"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # pg_dump doit être au moins de la version du serveur : on installe la même.
+      - name: Client Postgres à la version du serveur
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          major=$(psql "$SUPABASE_DB_URL" -Atc 'show server_version_num' | cut -c1-2)
+          sudo apt-get install -y -qq "postgresql-client-$major" > /dev/null
+          echo "/usr/lib/postgresql/$major/bin" >> "$GITHUB_PATH"
+          echo "Postgres $major"
+
+      # Restauration (docs/SAUVEGARDES.md) : migrations du commit noté, puis comptes, puis données.
+      - name: Base et comptes
+        run: |
+          mkdir -p out
+          pg_dump "$SUPABASE_DB_URL" --data-only --schema=public --quote-all-identifiers --file=out/donnees-public.sql
+          pg_dump "$SUPABASE_DB_URL" --data-only --table=auth.users --table=auth.identities --quote-all-identifiers --file=out/comptes.sql
+          pg_dump "$SUPABASE_DB_URL" --schema-only --schema=public --schema=private --no-owner --no-privileges --file=out/schema.sql
+          psql "$SUPABASE_DB_URL" -At -F ' ' -c "select table_name, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', table_name), false, true, '')))[1]::text from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1" > out/lignes-par-table.txt
+          # Seulement des tailles au journal : le dépôt est public.
+          wc -c out/*.sql | tail -1
+          echo "$(wc -l < out/lignes-par-table.txt) tables"
+
+      - name: Fichiers du Storage
+        run: node scripts/sauvegarde/storage.mjs out/fichiers attachments
+
+      - name: Chiffrer
+        id: pack
+        run: |
+          stamp=$(date -u +%Y-%m-%d-%H%M)
+          name="oho-sauvegarde-$stamp-${GITHUB_SHA::7}"
+          echo "commit=$GITHUB_SHA" > out/LISEZMOI.txt
+          echo "date=$stamp" >> out/LISEZMOI.txt
+          echo "Restaurer : voir docs/SAUVEGARDES.md" >> out/LISEZMOI.txt
+          tar -C out -czf - . | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -out "$name.tar.gz.enc"
+          rm -rf out
+          ls -l "$name.tar.gz.enc"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ steps.pack.outputs.name }}.tar.gz.enc
+          retention-days: 90
+          if-no-files-found: error
