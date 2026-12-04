@@ -23,10 +23,11 @@ export default function AgendaHomeCard() {
 
   return (
     <section aria-labelledby="cette-semaine" className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between">
-        <h2 id="cette-semaine" className="font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
+      <div className="flex items-center gap-2.5">
+        <h2 id="cette-semaine" className="font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-2">
           Cette semaine
         </h2>
+        <span className="h-px flex-1 bg-rule" aria-hidden="true" />
         <Link to="/agenda" className="-mx-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-ink">
           {hidden > 0 ? `Voir l’agenda (+${hidden})` : 'Voir l’agenda'}
         </Link>

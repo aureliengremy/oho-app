@@ -16,6 +16,7 @@ import { StatusPill } from './components/StatusPill'
 import { describeMedia, formatRuntime, runtimeOf, statusLabel, type Rating, type WatchData, type WatchItem, type WatchStatus } from './model'
 import { watchKey } from './queries'
 import { useWatch } from './useWatch'
+import { Skeleton } from '@/core/ui/Skeleton'
 
 const statuses: WatchStatus[] = ['to_watch', 'watching', 'watched', 'dropped']
 
@@ -32,9 +33,7 @@ export function WatchItemScreen() {
       <>
         <ScreenHeader title="" back="/a-regarder" />
         {!isError ? (
-          <p role="status" className="px-5 py-6 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
-            Chargement…
-          </p>
+          <Skeleton label="Chargement…" className="px-5 py-4" />
         ) : (
           <div className="flex flex-col items-start gap-3 px-5 py-6">
             <p className="text-ink-2">Le titre ne s’est pas chargé. Vérifie la connexion puis réessaie.</p>

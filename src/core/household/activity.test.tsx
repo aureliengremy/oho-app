@@ -12,6 +12,11 @@ describe('describeActivity', () => {
     expect(describeActivity({ action: 'checked', entity_label: 'Lait' })).toBe('a coché Lait')
     expect(describeActivity({ action: 'imported', entity_label: '2026-10-20' })).toBe('a restauré la sauvegarde du 2026-10-20')
   })
+
+  it('conjugue à « tu » pour ses propres actions', () => {
+    expect(describeActivity({ action: 'checked', entity_label: 'Lait' }, true)).toBe('as coché Lait')
+    expect(describeActivity({ action: 'cleared', entity_label: 'Costco' }, true)).toBe('as vidé le panier de Costco')
+  })
 })
 
 describe('écran Activité', () => {
@@ -29,7 +34,7 @@ describe('écran Activité', () => {
       ],
     }
     renderApp(fakeClient({ userId: 'user-a', rows }), '/activite')
-    expect(await screen.findByText(/a ajouté Lisbonne/)).toBeInTheDocument()
+    expect(await screen.findByText(/as ajouté Lisbonne/)).toBeInTheDocument()
     const filters = screen.getByRole('group', { name: 'Filtrer par outil' })
     expect(within(filters).getByRole('button', { name: 'Tout' })).toHaveAttribute('aria-pressed', 'true')
 

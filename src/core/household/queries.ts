@@ -76,3 +76,16 @@ export async function fetchRecentActivity(
   if (error) throw error
   return data ?? []
 }
+
+/** La dernière action d'une personne de l'espace (salutation de l'accueil), ou null. */
+export async function fetchLatestBy(client: OhoClient, householdId: string, actorId: string): Promise<ActivityEntry | null> {
+  const { data, error } = await client
+    .from('activity_log')
+    .select('*')
+    .eq('household_id', householdId)
+    .eq('actor_id', actorId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+  if (error) throw error
+  return data?.[0] ?? null
+}

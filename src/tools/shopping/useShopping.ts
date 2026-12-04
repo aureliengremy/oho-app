@@ -8,6 +8,10 @@ export interface AddResult {
   added: string[]
   restored: string[]
   skipped: string[]
+  /** Identifiants des articles créés, pour « Annuler ». */
+  addedIds: string[]
+  /** Identifiants des articles ressortis du panier, que « Annuler » y remet. */
+  restoredIds: string[]
 }
 
 export interface ShoppingValue {

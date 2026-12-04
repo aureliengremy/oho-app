@@ -149,7 +149,7 @@ describe('qui doit quoi', () => {
     const suggested = screen.getByRole('region', { name: 'Remboursement suggéré' })
     expect(flat(suggested.textContent)).toContain('115,50 $')
     await userEvent.click(within(suggested).getByRole('button', { name: 'Marquer comme remboursé' }))
-    expect(await screen.findByText('Vous êtes quittes sur ce carnet.')).toBeInTheDocument()
+    expect(await screen.findByText(/Vous êtes quittes sur ce carnet\./)).toBeInTheDocument()
     await waitFor(() =>
       expect(live(client, 'settlement').find((s) => s.book_id === 'book-lisbonne')).toMatchObject({ from_user: 'user-a', to_user: 'user-b', amount_cents: 11550 }),
     )

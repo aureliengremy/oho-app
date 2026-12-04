@@ -57,12 +57,15 @@ export function SettingsScreen() {
           <h2 className="font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
             {`Membres · ${household.name}`}
           </h2>
-          <ul className="flex flex-col gap-2">
+          <ul className="overflow-hidden rounded-lg border border-rule bg-surface-2">
             {members.map((m) => (
-              <li key={m.profile.id} className="flex min-h-14 items-center gap-3 rounded-lg bg-surface-2 px-4">
+              <li
+                key={m.profile.id}
+                className="relative flex min-h-14 items-center gap-3 px-4 [&+&]:before:absolute [&+&]:before:top-0 [&+&]:before:right-0 [&+&]:before:left-14 [&+&]:before:h-px [&+&]:before:bg-rule"
+              >
                 <Avatar name={m.profile.display_name} chosenInitials={m.profile.initials} emoji={m.profile.avatar_emoji} slot={m.slot} />
                 <span className="flex-1 font-semibold text-ink">{m.profile.display_name}</span>
-                <span className="text-sm text-ink-3">{slotLabel[m.slot]}</span>
+                <span className="font-mono text-[10.5px] tracking-[0.1em] uppercase text-ink-4">{slotLabel[m.slot]}</span>
               </li>
             ))}
           </ul>
@@ -227,24 +230,30 @@ function ToolsSection() {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">Outils de l’espace</h2>
-      <ul className="flex flex-col gap-2">
+      <h2 className="flex items-baseline gap-2 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
+        Outils de l’espace
+        <span className="ml-auto text-[11px] tracking-normal text-ink-4 tabular-nums">
+          {tools.filter((t) => activations.some((a) => a.tool_key === t.key && a.enabled)).length} / {tools.length}
+        </span>
+      </h2>
+      {/* Un seul bloc, filets intérieurs décalés sous le texte. */}
+      <ul className="overflow-hidden rounded-lg border border-rule bg-surface-2">
         {tools.map((tool) => {
           const on = activations.some((a) => a.tool_key === tool.key && a.enabled)
           const Icon = tool.icon
           return (
-            <li key={tool.key}>
+            <li key={tool.key} className="relative [&+&]:before:absolute [&+&]:before:top-0 [&+&]:before:right-0 [&+&]:before:left-12 [&+&]:before:h-px [&+&]:before:bg-rule">
               <button
                 type="button"
                 role="switch"
                 aria-checked={on}
                 disabled={busy !== null}
                 onClick={() => toggle(tool)}
-                className="flex min-h-14 w-full items-center gap-3 rounded-lg bg-surface-2 px-4 text-left disabled:opacity-60"
+                className="flex min-h-14 w-full items-center gap-3 px-4 text-left hover:bg-card disabled:opacity-60"
               >
-                <Icon size={20} aria-hidden="true" className="text-accent-ink" />
+                <Icon size={20} strokeWidth={1.75} aria-hidden="true" className="text-ink-3" />
                 <span className="flex-1 font-semibold text-ink">{tool.label}</span>
-                <span className="text-sm text-ink-3">{on ? 'Activé' : 'Masqué'}</span>
+                <span className="font-mono text-[10.5px] tracking-[0.1em] uppercase text-ink-4">{on ? 'Activé' : 'Masqué'}</span>
                 <span className={cn('flex h-7 w-12 items-center rounded-pill p-1', on ? 'bg-accent-ink' : 'bg-rule-strong')} aria-hidden="true">
                   <span className={cn('size-5 rounded-pill bg-surface transition-transform', on ? 'translate-x-5' : null)} />
                 </span>

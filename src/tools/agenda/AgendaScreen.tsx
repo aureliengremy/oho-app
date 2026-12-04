@@ -26,6 +26,7 @@ import {
 import { AgendaError } from './queries'
 import { useAgenda } from './useAgenda'
 import { usePullToRefresh } from './usePullToRefresh'
+import { Skeleton } from '@/core/ui/Skeleton'
 
 type View = 'liste' | 'mois'
 
@@ -42,7 +43,13 @@ export function AgendaScreen() {
   const month = /^\d{4}-\d{2}$/.test(params.get('mois') ?? '') ? (params.get('mois') as string) : monthOf(today)
   const range = view === 'mois' ? gridRange(month) : { from: today, to: addDays(today, LIST_DAYS) }
   const agenda = useAgenda(range.from, range.to)
-  const { pull, ready } = usePullToRefresh(agenda.refresh)
+  // Après un « tirer pour actualiser », une puce « À jour » confirme pendant 1,5 s.
+  const [fresh, setFresh] = useState(false)
+  const { pull, ready } = usePullToRefresh(async () => {
+    await agenda.refresh()
+    setFresh(true)
+    window.setTimeout(() => setFresh(false), 1500)
+  })
 
   const setView = (next: View) =>
     setParams((p) => {
@@ -72,12 +79,30 @@ export function AgendaScreen() {
       />
       <ConnectionBanner updatedAt={agenda.dataUpdatedAt || undefined} />
 
-      {pull > 0 ? (
-        <p role="status" className="flex items-center justify-center gap-2 text-sm text-ink-3" style={{ height: pull }}>
-          <RefreshCw size={16} aria-hidden="true" style={{ transform: `rotate(${pull * 3}deg)` }} />
-          {ready ? 'Relâche pour actualiser' : 'Tire pour actualiser'}
-        </p>
-      ) : null}
+      {/* Tirer pour actualiser : une pastille descend avec résistance, tourne pendant le rechargement,
+          puis la liste revient en place avec un élastique. */}
+      <div
+        className={cn('flex items-center justify-center overflow-hidden', pull === 0 && 'transition-[height] duration-300 ease-[cubic-bezier(0.3,1.4,0.5,1)]')}
+        style={{ height: pull > 0 ? pull : agenda.isFetching && !agenda.isPending ? 48 : fresh ? 40 : 0 }}
+      >
+        {fresh && pull === 0 && !agenda.isFetching ? (
+          <p role="status" className="oho-toast rounded-pill bg-ok-tint px-3 py-1 text-sm font-semibold text-ok">
+            À jour
+          </p>
+        ) : pull > 0 || agenda.isFetching ? (
+          <p role="status" className="flex items-center gap-2 text-sm text-ink-3">
+            <span className="flex size-10 items-center justify-center rounded-pill border border-rule bg-surface text-accent-ink shadow-sm">
+              <RefreshCw
+                size={18}
+                aria-hidden="true"
+                className={cn(pull === 0 && 'oho-spin')}
+                style={pull > 0 ? { transform: `rotate(${pull * 3}deg)` } : undefined}
+              />
+            </span>
+            {pull > 0 ? (ready ? 'Relâche pour actualiser' : 'Tire pour actualiser') : <span className="sr-only">Actualisation…</span>}
+          </p>
+        ) : null}
+      </div>
 
       <div className="flex flex-col gap-2 px-5 pt-1 pb-2">
         <div role="radiogroup" aria-label="Affichage" className="flex rounded-pill bg-surface-2 p-1">
@@ -102,9 +127,7 @@ export function AgendaScreen() {
       </div>
 
       {agenda.isPending ? (
-        <p role="status" className="px-5 py-6 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
-          Chargement de l’agenda…
-        </p>
+        <Skeleton label="Chargement de l’agenda…" className="px-5 py-4" />
       ) : !agenda.data ? (
         <div className="flex flex-col items-start gap-3 px-5 py-6">
           <p className="text-ink-2">

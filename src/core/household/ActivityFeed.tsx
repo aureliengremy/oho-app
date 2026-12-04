@@ -1,43 +1,103 @@
 import { useClient } from '../client'
-import { relativeTime } from '../lib/time'
+import { cn } from '../lib/cn'
+import { clockTime, dayLabel, localDayKey } from '../lib/time'
 import { useLiveQuery } from '../sync/useSync'
 import { Avatar } from '../ui/Avatar'
+import { Skeleton } from '../ui/Skeleton'
 import { describeActivity } from './activity'
-import { fetchRecentActivity } from './queries'
+import { fetchRecentActivity, type ActivityEntry } from './queries'
 import { useHousehold } from './useHousehold'
 
-/** Fil des dernières actions de l'espace (« Auriane a coché Lait 2 % · il y a 2 min »). */
+const threadColor = { a: 'before:bg-person-a/45', b: 'before:bg-person-b/45', other: 'before:bg-rule-strong' } as const
+
+/**
+ * Fil des dernières actions de l'espace, tenu comme un journal : un intertitre par jour, l'heure
+ * exacte alignée à droite, et les actions qui se suivent d'une même personne reliées par un fil
+ * de sa couleur, comme une conversation (« Tu as coché Lait » pour soi).
+ */
 export function ActivityFeed({ limit = 5, toolKey }: { limit?: number; toolKey?: string }) {
   const client = useClient()
-  const { household, memberById } = useHousehold()
+  const { household, me, memberById } = useHousehold()
   const query = useLiveQuery({
     tables: ['activity_log'],
     queryKey: ['activity', household.id, limit, toolKey ?? 'tout'],
     queryFn: () => fetchRecentActivity(client, household.id, limit, toolKey),
   })
 
-  if (query.isPending) return <p className="text-ink-3">Chargement de l’activité…</p>
+  if (query.isPending) return <Skeleton label="Chargement de l’activité…" rows={Math.min(limit, 4)} />
   if (query.isError) return <p className="text-ink-3">L’activité ne s’est pas chargée.</p>
   if (query.data.length === 0)
     return <p className="rounded-lg bg-surface-2 px-4 py-4 text-ink-2">Rien pour l’instant. Ce que vous faites tous les deux apparaîtra ici.</p>
 
+  const days: { key: string; entries: ActivityEntry[] }[] = []
+  for (const entry of query.data) {
+    const key = localDayKey(entry.created_at)
+    const last = days.at(-1)
+    if (last?.key === key) last.entries.push(entry)
+    else days.push({ key, entries: [entry] })
+  }
+
   return (
-    <ul className="flex flex-col gap-1">
-      {query.data.map((entry) => {
-        const actor = memberById(entry.actor_id)
-        const name = actor?.profile.display_name ?? 'Quelqu’un'
-        return (
-          <li key={entry.id} className="flex min-h-12 items-start gap-3 py-2">
-            <Avatar name={name} chosenInitials={actor?.profile.initials} emoji={actor?.profile.avatar_emoji} slot={actor?.slot ?? 'other'} />
-            <p className="flex-1 text-ink-2">
-              <b className="font-semibold text-ink">{name}</b> {describeActivity(entry)}
-            </p>
-            <time dateTime={entry.created_at} className="font-mono text-xs whitespace-nowrap text-ink-3">
-              {relativeTime(entry.created_at)}
-            </time>
-          </li>
-        )
-      })}
-    </ul>
+    <div className="flex flex-col gap-4">
+      {days.map((day) => (
+        <section key={day.key} aria-label={dayLabel(day.entries[0].created_at)}>
+          <h3 className="flex items-center gap-2.5 pb-1 font-mono text-[11px] tracking-[0.12em] uppercase text-ink-4">
+            {dayLabel(day.entries[0].created_at)}
+            <span className="h-px flex-1 bg-rule" aria-hidden="true" />
+          </h3>
+          <ul className="flex flex-col">
+            {day.entries.map((entry, i) => {
+              const actor = memberById(entry.actor_id)
+              const isMe = !!me && entry.actor_id === me.profile.id
+              const name = isMe ? 'Tu' : (actor?.profile.display_name ?? 'Quelqu’un')
+              const prev = day.entries[i - 1]
+              const next = day.entries[i + 1]
+              const followsSame = prev?.actor_id === entry.actor_id
+              const continues = next?.actor_id === entry.actor_id
+              return (
+                <li
+                  key={entry.id}
+                  className={cn(
+                    'relative flex items-start gap-3',
+                    followsSame ? 'min-h-9 pb-1.5' : 'min-h-12 pt-2 pb-1.5',
+                    // Le fil relie les actions qui se suivent de la même personne.
+                    continues && 'before:absolute before:top-9 before:bottom-0 before:left-[13px] before:w-0.5 before:rounded-pill',
+                    continues && followsSame && 'before:top-0',
+                    continues && threadColor[actor?.slot ?? 'other'],
+                    followsSame && !continues && 'before:absolute before:top-0 before:h-3 before:left-[13px] before:w-0.5 before:rounded-pill',
+                    followsSame && !continues && threadColor[actor?.slot ?? 'other'],
+                  )}
+                >
+                  {followsSame ? (
+                    <span className="w-7 flex-none" aria-hidden="true" />
+                  ) : (
+                    <Avatar
+                      name={actor?.profile.display_name ?? 'Quelqu’un'}
+                      chosenInitials={actor?.profile.initials}
+                      emoji={actor?.profile.avatar_emoji}
+                      slot={actor?.slot ?? 'other'}
+                    />
+                  )}
+                  <p className="flex-1 text-ink-2">
+                    {followsSame ? (
+                      <span className="sr-only">{name} </span>
+                    ) : (
+                      <b className="font-semibold text-ink">{name}</b>
+                    )}{' '}
+                    {describeActivity(entry, isMe)}
+                  </p>
+                  <time
+                    dateTime={entry.created_at}
+                    className="w-11 flex-none pt-0.5 text-right font-mono text-xs whitespace-nowrap tabular-nums text-ink-3"
+                  >
+                    {clockTime(entry.created_at)}
+                  </time>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
   )
 }

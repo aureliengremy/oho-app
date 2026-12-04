@@ -58,7 +58,8 @@ describe('accueil', () => {
     expect(within(nav).getByRole('link', { name: /Accueil/ })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: /Courses/ })).toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: /Voyages/ })).not.toBeInTheDocument()
-    expect(await screen.findByText(/a coché Lait 2 %/)).toBeInTheDocument()
+    // Dans le fil et sous la salutation (ce qu'Auriane vient de faire).
+    expect((await screen.findAllByText(/a coché Lait 2 %/)).length).toBeGreaterThan(0)
     expect(screen.getAllByText('AN').length).toBeGreaterThan(0)
   })
 

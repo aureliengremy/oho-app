@@ -13,8 +13,8 @@ const icons: Record<Category, LucideIcon> = {
 export function CategoryIcon({ category }: { category: Category }) {
   const Icon = icons[category]
   return (
-    <span className="flex size-10 flex-none items-center justify-center rounded-md bg-accent-tint text-accent-ink" aria-hidden="true">
-      <Icon size={18} />
+    <span className="flex size-10 flex-none items-center justify-center rounded-md border border-rule-strong text-ink-3" aria-hidden="true">
+      <Icon size={18} strokeWidth={1.75} />
     </span>
   )
 }

@@ -89,7 +89,7 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
         const inList = data.items.filter((i) => i.checklist_id === listId)
         const byKey = new Map(inList.map((i) => [labelKey(i.label), i]))
         const fromCatalog = new Map(catalog.map((c) => [c.label_key, c]))
-        const result: AddResult = { added: [], restored: [], skipped: [] }
+        const result: AddResult = { added: [], restored: [], skipped: [], addedIds: [], restoredIds: [] }
         const restore: Item[] = []
         const rows: Item[] = []
         let order = nextSortOrder(inList)
@@ -101,6 +101,7 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
           } else if (existing) {
             restore.push(existing)
             result.restored.push(existing.label)
+            result.restoredIds.push(existing.id)
           } else {
             const known = fromCatalog.get(k)
             const label = known?.label ?? entry.label
@@ -125,6 +126,7 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
               deleted_at: null,
             })
             result.added.push(label)
+            result.addedIds.push(rows[rows.length - 1].id)
           }
         }
         if (rows.length === 0 && restore.length === 0) return result

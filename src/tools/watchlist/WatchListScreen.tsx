@@ -7,6 +7,7 @@ import { cn } from '@/core/lib/cn'
 import { ConnectionBanner, LiveBadge } from '@/core/sync/ConnectionStatus'
 import { Avatar } from '@/core/ui/Avatar'
 import { Button } from '@/core/ui/Button'
+import { Skeleton } from '@/core/ui/Skeleton'
 import { AddSheet } from './components/AddSheet'
 import { DrawSheet } from './components/DrawSheet'
 import { PlatformsSheet } from './components/PlatformsSheet'
@@ -29,9 +30,7 @@ export function WatchListScreen() {
       <>
         <ScreenHeader title="À regarder" />
         {isPending ? (
-          <p role="status" className="px-5 py-6 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
-            Chargement des titres…
-          </p>
+          <Skeleton label="Chargement des titres…" className="px-5 py-4" rows={5} thumb />
         ) : (
           <div className="flex flex-col items-start gap-3 px-5 py-6">
             <p className="text-ink-2">Les titres ne se sont pas chargés. Vérifie la connexion puis réessaie.</p>
@@ -67,7 +66,10 @@ export function WatchListScreen() {
       />
       <ConnectionBanner updatedAt={updatedAt} />
 
-      <nav aria-label="Filtrer les titres" className="flex gap-2 overflow-x-auto px-5 pt-1 pb-2">
+      <nav
+        aria-label="Filtrer les titres"
+        className="mb-2 flex items-end gap-5 overflow-x-auto border-b border-rule px-5 pr-10 [mask-image:linear-gradient(to_right,black_85%,transparent)]"
+      >
         {statuses.map((s) => (
           <Link
             key={s}
@@ -75,12 +77,15 @@ export function WatchListScreen() {
             replace
             aria-current={!isTonight && status === s ? 'page' : undefined}
             className={cn(
-              'flex min-h-11 flex-none items-center gap-2 rounded-pill border px-4 text-[15px] font-semibold',
-              !isTonight && status === s ? 'border-accent-ink bg-accent-tint text-accent-ink' : 'border-rule text-ink-2',
+              'relative flex min-h-11 flex-none items-center gap-1 text-[15px] font-semibold transition-colors',
+              'after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-pill',
+              !isTonight && status === s ? 'text-ink after:bg-accent-ink' : 'text-ink-3 after:bg-transparent hover:text-ink-2',
             )}
           >
             {statusLabel[s]}
-            <span className="font-mono text-xs tabular-nums">{data.items.filter((i) => i.status === s).length}</span>
+            <sup className="relative -top-1 font-mono text-[10.5px] font-normal text-ink-4 tabular-nums">
+              {data.items.filter((i) => i.status === s).length}
+            </sup>
           </Link>
         ))}
         <Link
@@ -88,8 +93,9 @@ export function WatchListScreen() {
           replace
           aria-current={isTonight ? 'page' : undefined}
           className={cn(
-            'flex min-h-11 flex-none items-center gap-2 rounded-pill border px-4 text-[15px] font-semibold',
-            isTonight ? 'border-accent-ink bg-accent-ink text-surface' : 'border-rule text-ink-2',
+            'relative flex min-h-11 flex-none items-center gap-1.5 text-[15px] font-semibold transition-colors',
+            'after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-pill',
+            isTonight ? 'text-ink after:bg-accent-ink' : 'text-ink-3 after:bg-transparent hover:text-ink-2',
           )}
         >
           <Moon size={16} aria-hidden="true" />

@@ -16,6 +16,7 @@ import { BudgetTab } from './tabs/BudgetTab'
 import { IdeasTab } from './tabs/IdeasTab'
 import { PrepTab } from './tabs/PrepTab'
 import { useTrips } from './useTrips'
+import { Skeleton } from '@/core/ui/Skeleton'
 
 const tabs = [
   { slug: 'idees', label: 'Idées' },
@@ -40,9 +41,7 @@ export function TripScreen() {
       <>
         <ScreenHeader title="Voyage" back="/voyages" />
         {!isError ? (
-          <p role="status" className="px-5 py-6 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
-            Chargement du voyage…
-          </p>
+          <Skeleton label="Chargement du voyage…" className="px-5 py-4" />
         ) : (
           <div className="flex flex-col items-start gap-3 px-5 py-6">
             <p className="text-ink-2">Le voyage ne s’est pas chargé. Vérifie la connexion puis réessaie.</p>

@@ -6,6 +6,7 @@ import { Field } from '@/core/ui/Field'
 import { Sheet } from '@/core/ui/Sheet'
 import type { Category } from './model'
 import { useShopping } from './useShopping'
+import { Skeleton } from '@/core/ui/Skeleton'
 
 /** Ordre des rayons, commun à l'espace (décision M6) : monter, descendre, renommer, ajouter. */
 export function CategoriesScreen() {
@@ -42,9 +43,7 @@ export function CategoriesScreen() {
           </div>
         ) : null}
         {!data ? (
-          <p role="status" className="font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
-            Chargement des rayons…
-          </p>
+          <Skeleton label="Chargement des rayons…" />
         ) : null}
         <ol aria-label="Rayons" className="flex flex-col gap-1">
           {categories.map((c, index) => (

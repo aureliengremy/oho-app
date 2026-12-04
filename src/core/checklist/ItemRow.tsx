@@ -5,7 +5,11 @@ import { Avatar } from '@/core/ui/Avatar'
 import type { Tables } from '@/core/db/database.types'
 import { formatQuantity } from './parse'
 
-/** Une ligne de checklist (Courses, préparation de voyage) de 52 px : case de 48 px, libellé et note, quantité et initiales de qui l'a ajouté (ou « En attente »). */
+/**
+ * Une ligne de checklist (Courses, préparation de voyage) de 52 px : case de 48 px, libellé et note,
+ * quantité et avatar de qui l'a ajouté (ou « En attente »). Cochée, elle dit qui l'a prise (« par toi »)
+ * et le mot se barre d'un trait qui court.
+ */
 export function ItemRow({
   item,
   pending = false,
@@ -18,8 +22,10 @@ export function ItemRow({
   onToggle: () => void
   onEdit: () => void
 }) {
-  const { memberById } = useHousehold()
+  const { me, memberById } = useHousehold()
   const author = memberById(item.created_by)
+  const checker = item.checked ? memberById(item.checked_by) : undefined
+  const checkedBy = checker ? (checker.profile.id === me?.profile.id ? 'par toi' : `par ${checker.profile.display_name}`) : null
   const quantity = formatQuantity(item.quantity)
   return (
     <li className="grid min-h-[52px] grid-cols-[48px_1fr_auto] items-center gap-x-1 pr-4">
@@ -31,13 +37,15 @@ export function ItemRow({
         onClick={onToggle}
         className="group flex size-12 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-accent"
       >
+        {/* La case rebondit et la coche se trace (la clé rejoue l'animation à chaque coche). */}
         <span
+          key={item.checked ? 'on' : 'off'}
           className={cn(
-            'flex size-[22px] items-center justify-center rounded-[7px] border-2',
-            item.checked ? 'border-accent-ink bg-accent-ink text-surface' : 'border-rule-strong bg-surface',
+            'flex size-6 items-center justify-center rounded-[8px] border-2 transition-colors duration-150',
+            item.checked ? 'oho-pop border-accent-ink bg-accent-ink text-surface' : 'border-rule-strong bg-surface group-active:scale-90',
           )}
         >
-          {item.checked ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : null}
+          {item.checked ? <Check size={16} strokeWidth={3} aria-hidden="true" className="oho-draw" /> : null}
         </span>
       </button>
       <button
@@ -47,9 +55,10 @@ export function ItemRow({
         className="flex min-h-11 min-w-0 flex-col justify-center py-1 text-left"
       >
         <span
+          data-on={item.checked}
           className={cn(
-            'text-[16.5px] leading-snug',
-            item.checked ? 'text-ink-3 line-through decoration-ink-4' : 'text-ink',
+            'oho-strike self-start text-[16.5px] leading-snug',
+            item.checked ? 'text-ink-3' : 'text-ink',
           )}
         >
           {item.label}
@@ -57,6 +66,7 @@ export function ItemRow({
         {item.note ? <span className="text-sm text-ink-3">{item.note}</span> : null}
       </button>
       <div className="flex items-center gap-2.5">
+        {checkedBy ? <span className="text-xs text-ink-3">{checkedBy}</span> : null}
         {quantity ? <span className="font-mono text-[13px] text-ink-2 tabular-nums">{quantity}</span> : null}
         {pending ? (
           <span className="font-mono text-[12.5px] font-semibold tracking-[0.06em] text-warn uppercase">En attente</span>
