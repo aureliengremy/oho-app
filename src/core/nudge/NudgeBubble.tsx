@@ -12,16 +12,21 @@ export function NudgeBubble({ nudge, onSeen, onReply }: { nudge: Nudge; onSeen: 
   const name = from?.profile.display_name ?? 'Quelqu’un'
   const sign = signOf(nudge.sign)
   return (
-    <div className="oho-toast mt-2 flex items-center gap-1 self-start rounded-lg bg-accent-tint py-1 pr-1 pl-1 text-sm text-accent-ink">
+    <div className="oho-toast mt-2 flex items-center gap-1 self-stretch rounded-lg bg-accent-tint py-1 pr-1 pl-1 text-sm text-accent-ink">
       <Avatar name={name} chosenInitials={from?.profile.initials} emoji={from?.profile.avatar_emoji} slot={from?.slot ?? 'other'} className="size-6 text-[9px]" />
-      <p className="min-w-0 px-1">
-        <span aria-hidden="true">{sign.emoji} </span>
-        <b className="font-semibold">{sign.said(name)}</b> · <time dateTime={nudge.created_at}>{clockTime(nudge.created_at)}</time>
+      <p className="flex min-w-0 flex-1 flex-col px-1 leading-tight">
+        <b className="font-semibold">
+          <span aria-hidden="true">{sign.emoji} </span>
+          {sign.said(name)}
+        </b>
+        <time dateTime={nudge.created_at} className="font-mono text-xs opacity-80">
+          {clockTime(nudge.created_at)}
+        </time>
       </p>
-      <button type="button" onClick={onReply} className="min-h-11 rounded-md px-2 font-semibold hover:bg-surface/40">
+      <button type="button" onClick={onReply} className="min-h-11 flex-none rounded-md px-2 font-semibold hover:bg-surface/40">
         Renvoyer
       </button>
-      <button type="button" onClick={onSeen} aria-label="Effacer le clin d’œil" className="flex size-11 items-center justify-center rounded-md hover:bg-surface/40">
+      <button type="button" onClick={onSeen} aria-label="Effacer le clin d’œil" className="flex size-11 flex-none items-center justify-center rounded-md hover:bg-surface/40">
         <X size={16} aria-hidden="true" />
       </button>
     </div>
