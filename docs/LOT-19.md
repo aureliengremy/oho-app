@@ -1,5 +1,6 @@
 # Lot 19 : trois niveaux d'importance, et Voyages devient Projets
-\n> Numéroté 19 : le lot 18 est celui des sous-listes (PR #29).
+
+> Numéroté 19 : le lot 18 est celui des sous-listes (PR #29).
 
 > Entrée : demande d'Aurélien du 2026-12-05, maquette `idees/maquette-importance-projets.html` validée avec les choix par défaut.
 > Acceptation : **couvert par les tests** (`npm test`, `npm run test:db`, parcours `e2e/projets.spec.ts`). **À confirmer en vrai** après la mise en production : migration appliquée, `push-send` redéployée (voir plus bas).
