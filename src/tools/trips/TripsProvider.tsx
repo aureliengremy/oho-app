@@ -2,12 +2,14 @@ import { useMemo, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useClient } from '@/core/client'
 import { parseQuickAdd } from '@/core/checklist/parse'
+import { childrenOf, syncGroups, withChildren } from '@/core/checklist/tree'
 import { useHousehold } from '@/core/household/useHousehold'
 import { uuidv7 } from '@/core/lib/uuid'
 import { isSettled, useLiveQuery } from '@/core/sync/useSync'
 import { useOptimisticWrites } from '@/core/sync/useOptimisticWrites'
 import { nextSortOrder, type Booking, type BudgetLine, type PrepItem, type Trip, type TripIdea, type TripsData } from './model'
 import { BUCKET, fetchTrips, TRIP_TABLES, tripsKey, writes } from './queries'
+import type { PrepItemFields } from './useTrips'
 import { MAX_ATTACHMENT, TripsContext, type TripsValue } from './useTrips'
 
 const now = () => new Date().toISOString()
@@ -32,6 +34,45 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     const replace = <R extends { id: string }>(list: R[], id: string, patch: Partial<R>) =>
       list.map((r) => (r.id === id ? { ...r, ...patch } : r))
     const without = <R extends { id: string }>(list: R[], id: string) => list.filter((r) => r.id !== id)
+    const insertRow = (i: PrepItem) => ({
+      id: i.id,
+      household_id: i.household_id,
+      checklist_id: i.checklist_id,
+      parent_id: i.parent_id,
+      is_group: i.is_group,
+      label: i.label,
+      quantity: i.quantity,
+      note: i.note,
+      sort_order: i.sort_order,
+    })
+    const blank = (listId: string, parentId: string | null, fields: Pick<PrepItem, 'label' | 'quantity' | 'note' | 'sort_order'>): PrepItem => ({
+      id: uuidv7(),
+      household_id: household.id,
+      checklist_id: listId,
+      parent_id: parentId,
+      is_group: false,
+      category_id: null,
+      catalog_item_id: null,
+      checked: false,
+      checked_by: null,
+      checked_at: null,
+      ...fields,
+      ...stamps(myId),
+    })
+    /** Les lignes d'une saisie (« chargeurs, pyjama »), sans ce qui est déjà au même niveau. */
+    const prepRows = (listId: string, input: string, parentId: string | null): PrepItem[] => {
+      const siblings = current()?.prepItems.filter((i) => i.checklist_id === listId && (i.parent_id ?? null) === parentId) ?? []
+      const known = new Set(siblings.map((i) => i.label.trim().toLowerCase()))
+      let order = nextSortOrder(siblings)
+      return parseQuickAdd(input)
+        .filter((e) => !known.has(e.label.trim().toLowerCase()))
+        .map((e) => blank(listId, parentId, { label: e.label, quantity: e.quantity, note: null, sort_order: order++ }))
+    }
+    const checks = (checked: boolean): Partial<PrepItem> => ({
+      checked,
+      checked_by: checked ? myId : null,
+      checked_at: checked ? now() : null,
+    })
 
     return {
       data: query.data,
@@ -152,43 +193,12 @@ export function TripsProvider({ children }: { children: ReactNode }) {
         )
       },
 
-      addPrepItems(listId, input) {
-        const inList = current()?.prepItems.filter((i) => i.checklist_id === listId) ?? []
-        const known = new Set(inList.map((i) => i.label.trim().toLowerCase()))
-        let order = nextSortOrder(inList)
-        const items: PrepItem[] = parseQuickAdd(input)
-          .filter((e) => !known.has(e.label.trim().toLowerCase()))
-          .map((e) => ({
-            id: uuidv7(),
-            household_id: household.id,
-            checklist_id: listId,
-            label: e.label,
-            quantity: e.quantity,
-            note: null,
-            category_id: null,
-            catalog_item_id: null,
-            checked: false,
-            checked_by: null,
-            checked_at: null,
-            sort_order: order++,
-            ...stamps(myId),
-          }))
+      addPrepItems(listId, input, parentId = null) {
+        const items = prepRows(listId, input, parentId)
         if (items.length === 0) return 0
         write(
-          (d) => ({ ...d, prepItems: [...d.prepItems, ...items] }),
-          () =>
-            writes.insert(
-              client,
-              'checklist_item',
-              items.map((i) => ({
-                id: i.id,
-                household_id: i.household_id,
-                checklist_id: i.checklist_id,
-                label: i.label,
-                quantity: i.quantity,
-                sort_order: i.sort_order,
-              })) as never,
-            ),
+          (d) => ({ ...d, prepItems: syncGroups([...d.prepItems, ...items]) }),
+          () => writes.insert(client, 'checklist_item', items.map(insertRow) as never),
           items.length > 1 ? 'Les éléments n’ont pas été ajoutés. Réessaie.' : 'L’élément n’a pas été ajouté. Réessaie.',
         )
         return items.length
@@ -208,80 +218,127 @@ export function TripsProvider({ children }: { children: ReactNode }) {
           archived_at: null,
           ...stamps(myId),
         }
-        const inList = data?.prepItems.filter((i) => i.checklist_id === list.id) ?? []
+        const inList = data?.prepItems.filter((i) => i.checklist_id === list.id && !i.parent_id) ?? []
         // Même mot, sans tenir compte des majuscules ni des accents.
         const key = (label: string) => label.trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
         const known = new Set(inList.map((i) => key(i.label)))
         let order = nextSortOrder(inList)
-        const source = (data?.prepItems ?? []).filter((i) => i.checklist_id === fromListId).sort((a, b) => a.sort_order - b.sort_order)
+        const all = (data?.prepItems ?? []).filter((i) => i.checklist_id === fromListId)
+        const source = all.filter((i) => !i.parent_id).sort((a, b) => a.sort_order - b.sort_order)
         const items: PrepItem[] = []
+        const kids: PrepItem[] = []
         for (const from of source) {
           if (known.has(key(from.label))) continue
           known.add(key(from.label))
-          items.push({
-            id: uuidv7(),
-            household_id: household.id,
-            checklist_id: list.id,
-            label: from.label,
-            quantity: from.quantity,
-            note: from.note,
-            category_id: null,
-            catalog_item_id: null,
-            checked: false,
-            checked_by: null,
-            checked_at: null,
-            sort_order: order++,
-            ...stamps(myId),
-          })
+          const copy = { ...blank(list.id, null, { label: from.label, quantity: from.quantity, note: from.note, sort_order: order++ }), is_group: from.is_group }
+          items.push(copy)
+          // Une sous-liste vient avec ses éléments, décochés eux aussi.
+          for (const child of childrenOf(all, from.id))
+            kids.push(blank(list.id, copy.id, { label: child.label, quantity: child.quantity, note: child.note, sort_order: child.sort_order }))
         }
         if (items.length === 0) return 0
         write(
-          (d) => ({ ...d, prepLists: existing ? d.prepLists : [...d.prepLists, list], prepItems: [...d.prepItems, ...items] }),
+          (d) => ({ ...d, prepLists: existing ? d.prepLists : [...d.prepLists, list], prepItems: syncGroups([...d.prepItems, ...items, ...kids]) }),
           async () => {
             if (!existing)
               await writes.insert(client, 'checklist', { id: list.id, household_id: household.id, kind: 'trip_prep', name: list.name, trip_id: trip.id, sort_order: 1 })
-            await writes.insert(
-              client,
-              'checklist_item',
-              items.map((i) => ({
-                id: i.id,
-                household_id: i.household_id,
-                checklist_id: i.checklist_id,
-                label: i.label,
-                quantity: i.quantity,
-                note: i.note,
-                sort_order: i.sort_order,
-              })) as never,
-            )
+            await writes.insert(client, 'checklist_item', items.map(insertRow) as never)
+            // Les groupes d'abord : la base vérifie qu'un élément vise un groupe qui existe.
+            if (kids.length > 0) await writes.insert(client, 'checklist_item', kids.map(insertRow) as never)
           },
           'La checklist n’a pas été reprise. Réessaie.',
         )
-        return items.length
+        return items.length + kids.length
       },
 
       togglePrepItem(item) {
+        const all = current()?.prepItems ?? []
+        const kids = item.is_group ? childrenOf(all, item.id) : []
+        // Un groupe qui a des éléments se coche par eux : l'anneau coche tout ce qui reste,
+        // ou décoche tout quand c'est fini. La base recoche le groupe d'elle-même.
         const checked = !item.checked
+        const targets = kids.length > 0 ? kids.filter((k) => k.checked !== checked) : [item]
+        if (targets.length === 0) return []
+        const ids = new Set(targets.map((t) => t.id))
+        const patch = checks(checked)
+        write(
+          (d) => ({ ...d, prepItems: syncGroups(d.prepItems.map((i) => (ids.has(i.id) ? { ...i, ...patch } : i))) }),
+          () => writes.updateMany(client, 'checklist_item', [...ids], { checked }),
+          `« ${item.label} » n’a pas été ${checked ? 'coché' : 'décoché'}. Réessaie.`,
+        )
+        return targets
+      },
+
+      restorePrepChecks(previous) {
+        for (const checked of [true, false]) {
+          const rows = previous.filter((p) => !!p.checked === checked)
+          if (rows.length === 0) continue
+          const byId = new Map(rows.map((r) => [r.id, r]))
+          write(
+            (d) => ({
+              ...d,
+              prepItems: syncGroups(
+                d.prepItems.map((i) => {
+                  const p = byId.get(i.id)
+                  return p ? { ...i, checked: p.checked, checked_by: p.checked_by, checked_at: p.checked_at } : i
+                }),
+              ),
+            }),
+            () => writes.updateMany(client, 'checklist_item', [...byId.keys()], { checked }),
+            'Le geste n’a pas été annulé. Réessaie.',
+          )
+        }
+      },
+
+      updatePrepItem(item, patch, sub) {
+        const all = current()?.prepItems ?? []
+        const kids = childrenOf(all, item.id)
+        const becomesGroup = sub?.on === true && !item.is_group && !item.parent_id
+        const endsGroup = sub?.on === false && item.is_group
+        const fields: PrepItemFields & { is_group?: boolean } = { ...patch }
+        if (becomesGroup) Object.assign(fields, { is_group: true, quantity: null })
+        if (endsGroup) fields.is_group = false
+        const added = sub?.on && (becomesGroup || kids.length === 0) && sub.text.trim() ? prepRows(item.checklist_id, sub.text, item.id) : []
+        const dropped = endsGroup && !sub?.keep ? kids : []
+        const kept = endsGroup && sub?.keep ? kids : []
+        const top = all.filter((i) => i.checklist_id === item.checklist_id && !i.parent_id)
+        let order = nextSortOrder(top)
+        const keptOrder = new Map(kept.map((k) => [k.id, order++]))
+        const droppedIds = new Set(dropped.map((k) => k.id))
         write(
           (d) => ({
             ...d,
-            prepItems: replace(d.prepItems, item.id, { checked, checked_by: checked ? myId : null, checked_at: checked ? now() : null }),
+            prepItems: syncGroups([
+              ...d.prepItems
+                .filter((i) => !droppedIds.has(i.id))
+                .map((i) =>
+                  i.id === item.id
+                    ? { ...i, ...(fields as Partial<PrepItem>) }
+                    : keptOrder.has(i.id)
+                      ? { ...i, parent_id: null, sort_order: keptOrder.get(i.id)! }
+                      : i,
+                ),
+              ...added,
+            ]),
           }),
-          () => writes.update(client, 'checklist_item', item.id, { checked }),
-          `« ${item.label} » n’a pas été ${checked ? 'coché' : 'décoché'}. Réessaie.`,
-        )
-      },
-
-      updatePrepItem(item, patch) {
-        write(
-          (d) => ({ ...d, prepItems: replace(d.prepItems, item.id, patch as Partial<PrepItem>) }),
-          () => writes.update(client, 'checklist_item', item.id, patch),
+          async () => {
+            // Dans l'ordre que la base accepte : le groupe existe avant ses éléments, et il se
+            // vide avant de redevenir un élément simple.
+            for (const k of kept) await writes.update(client, 'checklist_item', k.id, { parent_id: null, sort_order: keptOrder.get(k.id)! })
+            if (dropped.length > 0) await writes.updateMany(client, 'checklist_item', [...droppedIds], { deleted_at: now() })
+            await writes.update(client, 'checklist_item', item.id, fields)
+            if (added.length > 0) await writes.insert(client, 'checklist_item', added.map(insertRow) as never)
+          },
           'La modification n’a pas été enregistrée. Réessaie.',
         )
+        return added.length
       },
 
       removePrepItem(item) {
+        const gone = new Set(withChildren(current()?.prepItems ?? [], item).map((i) => i.id))
         write(
-          (d) => ({ ...d, prepItems: without(d.prepItems, item.id) }),
+          (d) => ({ ...d, prepItems: syncGroups(d.prepItems.filter((i) => !gone.has(i.id))) }),
+          // La base fait suivre les éléments d'un groupe supprimé.
           () => writes.update(client, 'checklist_item', item.id, { deleted_at: now() }),
           `« ${item.label} » n’a pas été supprimé. Réessaie.`,
         )

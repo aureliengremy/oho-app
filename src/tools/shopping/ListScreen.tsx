@@ -13,13 +13,15 @@ import { Nazar } from '@/core/ui/Nazar'
 import { Skeleton } from '@/core/ui/Skeleton'
 import { Toast } from '@/core/ui/Toast'
 import { Avatar } from '@/core/ui/Avatar'
+import { GroupRow } from '@/core/checklist/GroupRow'
 import { ItemRow } from '@/core/checklist/ItemRow'
+import { childrenOf, topLevel, withChildren } from '@/core/checklist/tree'
 import { ItemSheet } from './components/ItemSheet'
 import { ListOptionsSheet, NewListSheet } from './components/ListSheets'
 import { describeAdd } from './components/describeAdd'
 import { QuickAdd } from './components/QuickAdd'
 import { cartItems, frequent, pickList, remainingByList, sectionsFor, type Item, type ShoppingData, type ShoppingList } from './model'
-import { labelKey } from '@/core/checklist/parse'
+import { labelKey, parseQuickAdd } from '@/core/checklist/parse'
 import { useShopping } from './useShopping'
 
 const LAST_LIST_KEY = 'oho.courses.liste'
@@ -94,7 +96,7 @@ export function ListScreen() {
 }
 
 function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
-  const { catalog, pending, updatedAt, error, dismissError, addEntries, toggle, clearChecked, removeItem, restoreItems } = useShopping()
+  const { catalog, pending, updatedAt, error, dismissError, addEntries, toggle, restoreChecks, clearChecked, removeItem, restoreItems } = useShopping()
   const { me, members, memberById, activations } = useHousehold()
   const navigate = useNavigate()
   const [editing, setEditing] = useState<Item | null>(null)
@@ -113,7 +115,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
   useEffect(() => rememberList(list.id), [list.id])
 
   const items = data.items.filter((i) => i.checklist_id === list.id)
-  const toBuy = items.filter((i) => !i.checked)
+  const toBuy = topLevel(items).filter((i) => !i.checked)
   const cart = cartItems(items)
   const sections = sectionsFor(toBuy, data.categories)
   const counts = remainingByList(data.items)
@@ -121,8 +123,8 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
   const suggestions = toBuy.length === 0 ? frequent(catalog, exclude) : []
   const lastChecked = cart.length === 0 ? null : cart[0]
 
-  const add = (entries: Parameters<typeof addEntries>[1]) => {
-    const result = addEntries(list.id, entries)
+  const add = (entries: Parameters<typeof addEntries>[1], parentId: string | null = null) => {
+    const result = addEntries(list.id, entries, parentId)
     const message = describeAdd(result)
     setAnnounce(message)
     if (!message) return
@@ -142,19 +144,40 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
     )
   }
   const toggleWithUndo = (item: Item) => {
-    toggle(item)
-    // Le geste inverse : on rend à l'article son état d'avant.
-    offer(`« ${item.label} » ${item.checked ? 'décoché' : 'coché'}`, () => {
-      toggle({ ...item, checked: !item.checked })
-      setAnnounce(`« ${item.label} » remis comme avant`)
-    })
+    const previous = toggle(item)
+    if (previous.length === 0) return
+    const group = previous.some((p) => p.id !== item.id)
+    // Le geste inverse : on rend aux lignes touchées leur état d'avant.
+    offer(
+      group ? (item.checked ? `${item.label} décochée` : `${item.label} : tout est pris`) : `« ${item.label} » ${item.checked ? 'décoché' : 'coché'}`,
+      () => {
+        restoreChecks(previous)
+        setAnnounce(`« ${item.label} » remis comme avant`)
+      },
+    )
   }
+  const row = (item: Item) =>
+    item.is_group ? (
+      <GroupRow
+        key={item.id}
+        group={item}
+        items={childrenOf(items, item.id)}
+        pending={pending}
+        onToggleGroup={() => toggleWithUndo(item)}
+        onToggle={toggleWithUndo}
+        onEdit={setEditing}
+        onAdd={(text) => add(parseQuickAdd(text), item.id)}
+      />
+    ) : (
+      <ItemRow key={item.id} item={item} pending={pending.has(item.id)} onToggle={() => toggleWithUndo(item)} onEdit={() => setEditing(item)} />
+    )
   const clearWithUndo = () => {
-    const cleared = cart
+    // Une sous-liste finie part avec ses éléments ; « Annuler » les remet tous.
+    const cleared = cart.flatMap((i) => withChildren(items, i))
     clearChecked(list.id)
     setCartOpen(false)
     setAnnounce('Panier vidé')
-    offer(`${cleared.length} article${cleared.length > 1 ? 's' : ''} retiré${cleared.length > 1 ? 's' : ''} du panier`, () => {
+    offer(`${cart.length} article${cart.length > 1 ? 's' : ''} retiré${cart.length > 1 ? 's' : ''} du panier`, () => {
       restoreItems(cleared)
       setAnnounce('Panier remis')
     })
@@ -305,9 +328,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
                 {section.category?.name ?? 'Sans rayon'}
               </h2>
               <ul ref={animated}>
-                {section.items.map((item) => (
-                  <ItemRow key={item.id} item={item} pending={pending.has(item.id)} onToggle={() => toggleWithUndo(item)} onEdit={() => setEditing(item)} />
-                ))}
+                {section.items.map(row)}
               </ul>
             </section>
           ))
@@ -378,9 +399,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
             {cartOpen ? (
               <div id="panier" className="max-h-[40dvh] overflow-y-auto pb-2">
                 <ul aria-label="Dans le panier">
-                  {cart.map((item) => (
-                    <ItemRow key={item.id} item={item} pending={pending.has(item.id)} onToggle={() => toggleWithUndo(item)} onEdit={() => setEditing(item)} />
-                  ))}
+                  {cart.map(row)}
                 </ul>
                 {lastChecked?.checked_at ? (
                   <p className="px-4 pt-1 text-sm text-ink-3">
@@ -418,12 +437,14 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
 
       <ItemSheet
         item={editing}
+        childCount={editing ? childrenOf(data.items, editing.id).length : 0}
         categories={data.categories}
         onClose={() => setEditing(null)}
         onRemoved={(item) => {
           setAnnounce(`« ${item.label} » supprimé`)
+          const removed = withChildren(data.items, item)
           offer(`« ${item.label} » supprimé`, () => {
-            restoreItems([item])
+            restoreItems(removed)
             setAnnounce(`« ${item.label} » remis`)
           })
         }}

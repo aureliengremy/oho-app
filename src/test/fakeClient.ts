@@ -52,6 +52,24 @@ export function fakeClient({ userId = null as string | null, rows = {} as Rows }
     }),
   }
 
+  /**
+   * Ce que font les triggers des sous-listes (lot 18) : un groupe supprimé ou restauré emporte ses
+   * éléments, et un groupe qui a des éléments est coché quand tous le sont.
+   */
+  const groups = (before?: Map<Row, unknown>) => {
+    const items = db.checklist_item ?? []
+    for (const [group, was] of before ?? []) {
+      if (!group.is_group || was === group.deleted_at) continue
+      for (const r of items)
+        if (r.parent_id === group.id && (group.deleted_at ? r.deleted_at == null : r.deleted_at === was)) r.deleted_at = group.deleted_at
+    }
+    for (const group of items) {
+      if (!group.is_group || group.deleted_at) continue
+      const kids = items.filter((r) => r.parent_id === group.id && !r.deleted_at)
+      if (kids.length > 0) group.checked = kids.every((r) => r.checked)
+    }
+  }
+
   const from = vi.fn((table: string) => {
     const filters: Filter[] = []
     let op: { kind: 'select' } | { kind: 'insert'; rows: Row[] } | { kind: 'update'; patch: Row } | { kind: 'delete' } = { kind: 'select' }
@@ -74,9 +92,12 @@ export function fakeClient({ userId = null as string | null, rows = {} as Rows }
           updated_at: stamp,
           created_by: current?.user.id ?? null,
           deleted_at: null,
+          // Valeurs par défaut de la base pour les éléments de checklist.
+          ...(table === 'checklist_item' ? { checked: false, parent_id: null, is_group: false } : {}),
           ...r,
         }))
         tableRows.push(...inserted)
+        if (table === 'checklist_item') groups()
         return { data: structuredClone(inserted), error: null }
       }
       const matched = tableRows.filter((r) => filters.every((f) => f(r)))
@@ -85,7 +106,9 @@ export function fakeClient({ userId = null as string | null, rows = {} as Rows }
         return { data: structuredClone(matched), error: null }
       }
       if (op.kind === 'update') {
+        const before = new Map(matched.map((r) => [r, r.deleted_at]))
         for (const r of matched) Object.assign(r, op.patch, { updated_at: new Date().toISOString() })
+        if (table === 'checklist_item') groups(before)
         return { data: structuredClone(matched), error: null }
       }
       // Des copies, comme le vrai client : l'écran ne doit jamais tenir les lignes de la base.
@@ -195,9 +218,11 @@ export function fakeClient({ userId = null as string | null, rows = {} as Rows }
     if (failNext.delete(name)) return { data: null, error: { message: `échec simulé sur ${name}` } }
     if (name === 'clear_checked') {
       const cleared = (db.checklist_item ?? []).filter(
-        (r) => r.checklist_id === args.p_checklist_id && r.checked && r.deleted_at === null,
+        (r) => r.checklist_id === args.p_checklist_id && r.checked && r.deleted_at === null && !r.parent_id,
       )
-      for (const r of cleared) r.deleted_at = new Date().toISOString()
+      const stamp = new Date().toISOString()
+      const ids = new Set(cleared.map((r) => r.id))
+      for (const r of db.checklist_item ?? []) if (ids.has(r.id) || (r.parent_id && ids.has(r.parent_id) && !r.deleted_at)) r.deleted_at = stamp
       return { data: cleared.length, error: null }
     }
     if (name === 'ping') return { data: { ok: true }, error: null }
@@ -341,6 +366,8 @@ const item = (id: string, label: string, sort_order: number, patch: Row = {}) =>
   ...base,
   id,
   checklist_id: 'list-epicerie',
+  parent_id: null,
+  is_group: false,
   label,
   quantity: null,
   note: null,
