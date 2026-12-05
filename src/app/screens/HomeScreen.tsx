@@ -15,7 +15,7 @@ import { Toast } from '@/core/ui/Toast'
 import { useLongPress } from '@/core/ui/useLongPress'
 import { activeTools, tools } from '@/tools/registry'
 
-// Les cartes d'accueil des outils (« Prochain voyage »…), chargées à la demande une fois pour toutes.
+// Les cartes d'accueil des outils (« Prochain projet »…), chargées à la demande une fois pour toutes.
 const homeCards = tools.flatMap((t) => (t.homeCard ? [{ key: t.key, Card: lazy(t.homeCard) }] : []))
 
 /** Titre de section fileté : étiquette, compteur facultatif, filet jusqu'au lien. */
@@ -132,7 +132,7 @@ export function HomeScreen() {
         )}
       </section>
 
-      {/* Les outils d'abord, puis les cartes des outils (« Cette semaine », « Prochain voyage »). */}
+      {/* Les outils d'abord, puis les cartes des outils (« Cette semaine », « Prochain projet »). */}
       <Suspense fallback={null}>
         {homeCards
           .filter((c) => enabled.some((t) => t.key === c.key))

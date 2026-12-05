@@ -9,7 +9,7 @@ const base = process.env.BASE_URL ?? 'http://localhost:4173'
 const id = (suffix: string) => `0192f000-0000-7000-8000-${suffix}`
 const shots = [
   { file: 'courses', path: `/courses/liste/${id('0000000d0001')}`, heading: 'Épicerie' },
-  { file: 'voyage', path: `/voyages/${id('0000000e0001')}/idees`, heading: 'Lisbonne & Porto' },
+  { file: 'voyage', path: `/projets/${id('0000000e0001')}/idees`, heading: 'Lisbonne & Porto' },
   { file: 'a-regarder', path: '/a-regarder', heading: 'À regarder' },
   { file: 'depenses', path: `/depenses/${id('000000120001')}`, heading: 'Dépenses' },
 ]

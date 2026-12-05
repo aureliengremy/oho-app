@@ -1,7 +1,13 @@
-/** Une entrée de l'ajout rapide : « 3 avocats » donne { label: 'Avocats', quantity: '3' }. */
+import { splitPriority, type Priority } from './priority'
+
+/**
+ * Une entrée de l'ajout rapide : « 3 avocats » donne { label: 'Avocats', quantity: '3', priority: 0 }.
+ * « lait !! » donne Urgent, « café ! » Important (lot 19).
+ */
 export interface QuickEntry {
   label: string
   quantity: string | null
+  priority: Priority
 }
 
 /** Clé de comparaison, la même que `catalog_item.label_key` en base (lower + btrim, décision M7). */
@@ -23,13 +29,13 @@ const trailingCount = /^(.+?)\s*[x×]\s*(\d{1,3})$/u
 const bullet = /^(?:[-*•·–—▪◦]|\d{1,2}[.)]|\[[ xX]?\])\s+/u
 
 function parseEntry(raw: string): QuickEntry | null {
-  const text = raw.replace(/\s+/g, ' ').trim().replace(bullet, '')
+  const { text, priority } = splitPriority(raw.replace(/\s+/g, ' ').trim().replace(bullet, ''))
   if (!text) return null
   const lead = leadingCount.exec(text)
-  if (lead) return { label: capitalize(lead[2]), quantity: lead[1] }
+  if (lead) return { label: capitalize(lead[2]), quantity: lead[1], priority }
   const trail = trailingCount.exec(text)
-  if (trail) return { label: capitalize(trail[1]), quantity: trail[2] }
-  return { label: capitalize(text), quantity: null }
+  if (trail) return { label: capitalize(trail[1]), quantity: trail[2], priority }
+  return { label: capitalize(text), quantity: null, priority }
 }
 
 /** Découpe la saisie rapide (« lait, œufs, pain ») : virgule, point-virgule ou retour à la ligne. */

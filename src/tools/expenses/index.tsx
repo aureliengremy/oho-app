@@ -17,7 +17,7 @@ import { Skeleton } from '@/core/ui/Skeleton'
 
 /**
  * Outil Dépenses (lot 13) : `/depenses/nouvelle?titre=…` (depuis un autre outil, dans le carnet par défaut), `/depenses/:bookId`, `/depenses/:bookId/depense/:expenseId|nouvelle`,
- * `/depenses/:bookId/soldes`, `/depenses/:bookId/stats` et `/depenses/voyage/:tripId`.
+ * `/depenses/:bookId/soldes`, `/depenses/:bookId/stats` et `/depenses/projet/:tripId` (ancienne adresse `/depenses/voyage/:tripId`).
  */
 export default function ExpensesTool() {
   return (
@@ -25,6 +25,8 @@ export default function ExpensesTool() {
       <Routes>
         <Route index element={<Start />} />
         <Route path="nouvelle" element={<NewInDefaultBook />} />
+        <Route path="projet/:tripId" element={<TripBookScreen />} />
+        {/* Ancienne adresse (avant le lot 19). */}
         <Route path="voyage/:tripId" element={<TripBookScreen />} />
         <Route path=":bookId" element={<BookScreen />} />
         <Route path=":bookId/depense/:expenseId" element={<ExpenseScreen />} />
@@ -75,7 +77,7 @@ function Start() {
             <Wallet size={24} aria-hidden="true" />
           </span>
           <h2 className="font-display text-xl font-semibold text-ink">Aucun carnet</h2>
-          <p className="text-ink-2">Un carnet Quotidien pour les dépenses de tous les jours, un par voyage si besoin.</p>
+          <p className="text-ink-2">Un carnet Quotidien pour les dépenses de tous les jours, un par projet si besoin.</p>
           <Button onClick={() => setCreating(true)}>Créer un carnet</Button>
         </div>
       )}

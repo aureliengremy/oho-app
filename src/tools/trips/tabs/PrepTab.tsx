@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Copy, ListChecks } from 'lucide-react'
 import { ItemRow } from '@/core/checklist/ItemRow'
+import { asPriority, byPriority } from '@/core/checklist/priority'
+import { PriorityPicker, UrgentBlock } from '@/core/checklist/PriorityControls'
 import { Button } from '@/core/ui/Button'
 import { Field } from '@/core/ui/Field'
 import { Sheet } from '@/core/ui/Sheet'
@@ -22,10 +24,10 @@ export function PrepTab({ trip, data }: { trip: Trip; data: TripsData }) {
       <>
         <Button variant={list ? 'primary' : 'secondary'} onClick={() => setChoosing(true)}>
           <Copy size={18} aria-hidden="true" />
-          Reprendre celle d’un autre voyage
+          Reprendre celle d’un autre projet
         </Button>
         <Sheet open={choosing} onClose={() => setChoosing(false)} title="Reprendre une checklist" eyebrow="Préparation">
-          <p className="text-ink-2">Les éléments sont copiés décochés ; le voyage d’origine ne change pas.</p>
+          <p className="text-ink-2">Les éléments sont copiés décochés ; le projet d’origine ne change pas.</p>
           <ul className="divide-y divide-rule border-y border-rule">
             {sources.map(({ trip: from, listId, count }) => (
               <li key={listId}>
@@ -70,7 +72,9 @@ export function PrepTab({ trip, data }: { trip: Trip; data: TripsData }) {
     )
   }
 
-  const sorted = [...items.filter((i) => !i.checked), ...items.filter((i) => i.checked)]
+  // Urgent dans un bloc en tête, Important en tête du reste, les faits en bas (lot 19).
+  const urgent = items.filter((i) => !i.checked && asPriority(i.priority) === 2)
+  const sorted = [...byPriority(items.filter((i) => !i.checked && asPriority(i.priority) < 2)), ...items.filter((i) => i.checked)]
   const { done, total, percent } = progress(items)
 
   return (
@@ -104,6 +108,13 @@ export function PrepTab({ trip, data }: { trip: Trip; data: TripsData }) {
         }}
       />
       {reuse ? <div className="flex flex-col px-5 py-3">{reuse}</div> : null}
+      {urgent.length > 0 ? (
+        <UrgentBlock title="Urgent" count={urgent.length}>
+          {urgent.map((item) => (
+            <ItemRow key={item.id} item={item} hidePriority onToggle={() => togglePrepItem(item)} onEdit={() => setEditing(item)} />
+          ))}
+        </UrgentBlock>
+      ) : null}
       <ul aria-label="Checklist de préparation">
         {sorted.map((item) => (
           <ItemRow key={item.id} item={item} onToggle={() => togglePrepItem(item)} onEdit={() => setEditing(item)} />
@@ -124,10 +135,11 @@ function PrepItemForm({ item, onDone }: { item: PrepItem; onDone: () => void }) 
   const [label, setLabel] = useState(item.label)
   const [quantity, setQuantity] = useState(item.quantity ?? '')
   const [note, setNote] = useState(item.note ?? '')
+  const [priority, setPriority] = useState(asPriority(item.priority))
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!label.trim()) return
-    updatePrepItem(item, { label: label.trim(), quantity: quantity.trim() || null, note: note.trim() || null })
+    updatePrepItem(item, { label: label.trim(), quantity: quantity.trim() || null, note: note.trim() || null, priority })
     onDone()
   }
   return (
@@ -137,6 +149,7 @@ function PrepItemForm({ item, onDone }: { item: PrepItem; onDone: () => void }) 
         <Field label="Quantité" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="2" />
         <Field label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
+      <PriorityPicker value={priority} onChange={setPriority} />
       <div className="flex flex-col gap-2">
         <Button type="submit">Enregistrer</Button>
         <Button

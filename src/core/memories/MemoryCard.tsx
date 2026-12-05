@@ -34,7 +34,7 @@ export function MemoryCard() {
     setHidden(true)
   }
 
-  const to = memory.kind === 'trip' ? `/voyages/${memory.trip.id}` : `/a-regarder/${memory.item.id}`
+  const to = memory.kind === 'trip' ? `/projets/${memory.trip.id}` : `/a-regarder/${memory.item.id}`
   const emoji = memory.kind === 'trip' ? (memory.trip.cover_emoji ?? '🧳') : memory.item.kind === 'series' ? '📺' : '🎬'
   const title =
     memory.kind === 'trip'
@@ -43,8 +43,8 @@ export function MemoryCard() {
   const subtitle =
     memory.kind === 'trip'
       ? memory.dayCount > 1
-        ? `Vous étiez en voyage · jour ${memory.dayNumber} sur ${memory.dayCount}`
-        : 'Vous étiez en voyage'
+        ? `Jour ${memory.dayNumber} sur ${memory.dayCount}`
+        : 'Ce jour-là'
       : memory.item.kind === 'series'
         ? 'Une série, ensemble'
         : 'Un film, ensemble'
@@ -97,7 +97,7 @@ export function MemoryCard() {
             </ul>
           ) : null}
           <span className="flex items-center gap-1 text-sm font-semibold text-accent-ink">
-            {memory.kind === 'trip' ? 'Revoir le voyage' : 'Revoir la fiche'}
+            {memory.kind === 'trip' ? 'Revoir le projet' : 'Revoir la fiche'}
             <ChevronRight size={16} aria-hidden="true" />
           </span>
         </Link>

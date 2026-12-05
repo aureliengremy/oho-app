@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useClient } from '@/core/client'
 import { parseQuickAdd } from '@/core/checklist/parse'
 import { useHousehold } from '@/core/household/useHousehold'
+import { splitPriority } from '@/core/checklist/priority'
 import { uuidv7 } from '@/core/lib/uuid'
 import { isSettled, useLiveQuery } from '@/core/sync/useSync'
 import { useOptimisticWrites } from '@/core/sync/useOptimisticWrites'
@@ -60,7 +61,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
         write(
           (d) => ({ ...d, trips: [...d.trips, trip] }),
           () => writes.insert(client, 'trip', { id: trip.id, household_id: household.id, ...fields }),
-          'Le voyage n’a pas été créé. Réessaie.',
+          'Le projet n’a pas été créé. Réessaie.',
         )
         return trip.id
       },
@@ -69,7 +70,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
         write(
           (d) => ({ ...d, trips: replace(d.trips, trip.id, patch as Partial<Trip>) }),
           () => writes.update(client, 'trip', trip.id, patch),
-          'Le voyage n’a pas été modifié. Réessaie.',
+          'Le projet n’a pas été modifié. Réessaie.',
         )
       },
 
@@ -77,11 +78,14 @@ export function TripsProvider({ children }: { children: ReactNode }) {
         write(
           (d) => ({ ...d, trips: without(d.trips, trip.id) }),
           () => writes.update(client, 'trip', trip.id, { deleted_at: now() }),
-          'Le voyage n’a pas été supprimé. Réessaie.',
+          'Le projet n’a pas été supprimé. Réessaie.',
         )
       },
 
-      addIdea(tripId, title) {
+      addIdea(tripId, input) {
+        // « Onsen !! » : l'idée arrive en Urgent, comme dans les Courses (lot 19).
+        const { text, priority } = splitPriority(input.trim())
+        const title = text.trim() || input.trim()
         const ideas = current()?.ideas.filter((i) => i.trip_id === tripId) ?? []
         const idea: TripIdea = {
           id: uuidv7(),
@@ -92,6 +96,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
           note: null,
           done: false,
           planned_date: null,
+          priority,
           sort_order: nextSortOrder(ideas),
           ...stamps(myId),
         }
@@ -103,13 +108,16 @@ export function TripsProvider({ children }: { children: ReactNode }) {
               household_id: household.id,
               trip_id: tripId,
               title,
+              priority,
               sort_order: idea.sort_order,
             }),
           'L’idée n’a pas été ajoutée. Réessaie.',
         )
       },
 
-      updateIdea(idea, patch) {
+      updateIdea(idea, input) {
+        // Faite, l'idée redevient Normale.
+        const patch = input.done ? { ...input, priority: 0 } : input
         write(
           (d) => ({ ...d, ideas: replace(d.ideas, idea.id, patch as Partial<TripIdea>) }),
           () => writes.update(client, 'trip_activity', idea.id, patch),
@@ -170,6 +178,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
             checked: false,
             checked_by: null,
             checked_at: null,
+            priority: e.priority,
             sort_order: order++,
             ...stamps(myId),
           }))
@@ -186,6 +195,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
                 checklist_id: i.checklist_id,
                 label: i.label,
                 quantity: i.quantity,
+                priority: i.priority,
                 sort_order: i.sort_order,
               })) as never,
             ),
@@ -230,6 +240,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
             checked: false,
             checked_by: null,
             checked_at: null,
+            priority: 0,
             sort_order: order++,
             ...stamps(myId),
           })
@@ -264,9 +275,15 @@ export function TripsProvider({ children }: { children: ReactNode }) {
         write(
           (d) => ({
             ...d,
-            prepItems: replace(d.prepItems, item.id, { checked, checked_by: checked ? myId : null, checked_at: checked ? now() : null }),
+            prepItems: replace(d.prepItems, item.id, {
+              checked,
+              checked_by: checked ? myId : null,
+              checked_at: checked ? now() : null,
+              ...(checked ? { priority: 0 } : {}),
+            }),
           }),
-          () => writes.update(client, 'checklist_item', item.id, { checked }),
+          // Coché, l'élément redevient Normal (lot 19).
+          () => writes.update(client, 'checklist_item', item.id, checked ? { checked, priority: 0 } : { checked }),
           `« ${item.label} » n’a pas été ${checked ? 'coché' : 'décoché'}. Réessaie.`,
         )
       },

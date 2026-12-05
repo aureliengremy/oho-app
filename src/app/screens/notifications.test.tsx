@@ -104,6 +104,7 @@ describe('les gestes entre vous deux', () => {
       'Prévenir pour Mercis',
       'Prévenir pour Clins d’œil',
       'Prévenir pour Quand Auriane commence les courses',
+      'Prévenir pour Quand il manque vraiment quelque chose',
       'Prévenir pour Jours de fête',
     ])
     await userEvent.click(within(gestures).getByRole('switch', { name: 'Prévenir pour Clins d’œil' }))

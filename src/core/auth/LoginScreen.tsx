@@ -51,7 +51,7 @@ export function LoginScreen() {
             <Brand className="text-6xl" />
           </h1>
           <p className="font-display text-xl text-ink-2">Nos outils, à deux.</p>
-          <p className="text-ink-3">Courses, voyages, soirées télé et dépenses, au même endroit.</p>
+          <p className="text-ink-3">Courses, projets, soirées télé et dépenses, au même endroit.</p>
         </header>
 
         <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>

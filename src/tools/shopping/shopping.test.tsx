@@ -248,3 +248,46 @@ describe('annuler le dernier geste', () => {
     expect(await screen.findByRole('checkbox', { name: 'Avocats' })).toBeInTheDocument()
   })
 })
+
+describe('importance', () => {
+  it('Urgent monte dans « Il en manque vraiment », Important passe en tête de son rayon', async () => {
+    const { client } = await open()
+    await userEvent.click(screen.getByRole('button', { name: 'Modifier Lait' }))
+    const sheet = screen.getByRole('dialog', { name: 'Lait' })
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Urgent' }))
+    expect(within(sheet).getByRole('radio', { name: 'Urgent' })).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Enregistrer' }))
+
+    const urgent = screen.getByRole('region', { name: 'Il en manque vraiment' })
+    expect(within(urgent).getByRole('checkbox', { name: 'Lait' })).toBeInTheDocument()
+    expect(within(urgent).getByText('Produits laitiers')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Produits laitiers' })).not.toBeInTheDocument()
+    await waitFor(() => expect(item(client, 'Lait')?.priority).toBe(2))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Modifier Pain au levain' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('radio', { name: 'Important' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Enregistrer' }))
+    expect(within(screen.getByRole('region', { name: 'Boulangerie' })).getByText('Important')).toBeInTheDocument()
+    await waitFor(() => expect(item(client, 'Pain au levain')?.priority).toBe(1))
+  })
+
+  it('« lait !! » à la saisie : Urgent, même s’il est déjà sur la liste', async () => {
+    const { client } = await open()
+    await userEvent.type(quickAdd(), 'lait !!, sel !{Enter}')
+    await waitFor(() => expect(item(client, 'Lait')?.priority).toBe(2))
+    await waitFor(() => expect(item(client, 'Sel')?.priority).toBe(1))
+    expect(within(screen.getByRole('region', { name: 'Il en manque vraiment' })).getByRole('checkbox', { name: 'Lait' })).toBeInTheDocument()
+  })
+
+  it('coché, l’article redevient Normal ; « Annuler » lui rend son importance', async () => {
+    const { client } = await open()
+    await userEvent.type(quickAdd(), 'lait !!{Enter}')
+    await waitFor(() => expect(item(client, 'Lait')?.priority).toBe(2))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Lait' }))
+    await waitFor(() => expect(item(client, 'Lait')).toMatchObject({ checked: true, priority: 0 }))
+    expect(screen.queryByRole('region', { name: 'Il en manque vraiment' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    await waitFor(() => expect(item(client, 'Lait')).toMatchObject({ checked: false, priority: 2 }))
+    expect(screen.getByRole('region', { name: 'Il en manque vraiment' })).toBeInTheDocument()
+  })
+})

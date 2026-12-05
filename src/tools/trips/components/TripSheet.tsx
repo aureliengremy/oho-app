@@ -22,7 +22,7 @@ export function TripSheet({
   onRemoved?: () => void
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title={trip ? trip.title : 'Nouveau voyage'} eyebrow="Voyage" focusField={!trip}>
+    <Sheet open={open} onClose={onClose} title={trip ? trip.title : 'Nouveau projet'} eyebrow="Projet" focusField={!trip}>
       {open ? <TripForm key={trip?.id ?? 'nouveau'} trip={trip} onSaved={onSaved ?? onClose} onRemoved={onRemoved} /> : null}
     </Sheet>
   )
@@ -64,23 +64,23 @@ function TripForm({ trip, onSaved, onRemoved }: { trip?: Trip; onSaved: (id: str
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid grid-cols-[72px_1fr] gap-3">
         <Field label="Emoji" value={emoji} onChange={(e) => setEmoji(e.target.value)} maxLength={16} placeholder="🧳" className="text-center" />
-        <Field label="Titre" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={80} placeholder="Lisbonne & Porto" />
+        <Field label="Titre" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={80} placeholder="Lisbonne & Porto, salle de bain…" />
       </div>
-      <Field label="Destination" value={destination} onChange={(e) => setDestination(e.target.value)} maxLength={120} placeholder="Portugal" />
+      <Field label="Lieu" value={destination} onChange={(e) => setDestination(e.target.value)} maxLength={120} placeholder="Portugal (facultatif)" />
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Départ" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-        <Field label="Retour" type="date" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
+        <Field label="Début" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+        <Field label="Fin" type="date" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
       </div>
       {datesInvalid ? (
         <p role="alert" className="rounded-md bg-bad-tint px-4 py-2 text-sm text-bad">
-          Le retour doit suivre le départ.
+          La fin doit suivre le début.
         </p>
       ) : null}
       <SelectField label="Statut" value={status} onChange={(e) => setStatus(e.target.value as TripStatus)} options={statusOptions} />
       <TextAreaField label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4000} />
       <div className="flex flex-col gap-2">
         <Button type="submit" disabled={datesInvalid}>
-          {trip ? 'Enregistrer' : 'Créer le voyage'}
+          {trip ? 'Enregistrer' : 'Créer le projet'}
         </Button>
         {trip ? (
           confirming ? (
@@ -96,7 +96,7 @@ function TripForm({ trip, onSaved, onRemoved }: { trip?: Trip; onSaved: (id: str
             </Button>
           ) : (
             <Button variant="ghost" className="text-bad hover:bg-bad-tint" onClick={() => setConfirming(true)}>
-              Supprimer le voyage
+              Supprimer le projet
             </Button>
           )
         ) : null}

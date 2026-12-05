@@ -8,6 +8,8 @@ export interface AddResult {
   added: string[]
   restored: string[]
   skipped: string[]
+  /** Déjà sur la liste, passés en Important ou Urgent (« lait !! »). */
+  raised: string[]
   /** Identifiants des articles créés, pour « Annuler ». */
   addedIds: string[]
   /** Identifiants des articles ressortis du panier, que « Annuler » y remet. */
@@ -29,7 +31,7 @@ export interface ShoppingValue {
   dismissError: () => void
   addEntries: (listId: string, entries: QuickEntry[]) => AddResult
   toggle: (item: Item) => void
-  updateItem: (item: Item, patch: Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note' | 'category_id'>) => void
+  updateItem: (item: Item, patch: Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note' | 'category_id' | 'priority'>) => void
   removeItem: (item: Item) => void
   /** Remet des articles supprimés (« Annuler » après une suppression ou « Vider les cochés »). */
   restoreItems: (items: Item[]) => void

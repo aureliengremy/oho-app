@@ -5,7 +5,7 @@ import { useExpenses } from './useExpenses'
 import { Skeleton } from '@/core/ui/Skeleton'
 
 /**
- * `/depenses/voyage/:tripId` : le lien de la fiche voyage. Ouvre le carnet du voyage, ou propose
+ * `/depenses/projet/:tripId` : le lien de la fiche projet. Ouvre le carnet du projet, ou propose
  * d'en créer un (pas de carnet automatique, M20). Avec `?reservation=`, enchaîne sur la dépense.
  */
 export function TripBookScreen() {
@@ -31,10 +31,10 @@ export function TripBookScreen() {
   if (!trip) return <Navigate to="/depenses" replace />
   return (
     <div className="flex flex-col gap-4">
-      <ScreenHeader title={trip.title} eyebrow="Dépenses du voyage" back={`/voyages/${trip.id}/budget`} />
+      <ScreenHeader title={trip.title} eyebrow="Dépenses du projet" back={`/projets/${trip.id}/budget`} />
       <div className="flex flex-col items-start gap-4 px-5">
-        <p className="text-ink-2">Ce voyage n’a pas encore de carnet. Un carnet garde les dépenses du voyage à part et calcule qui doit quoi, en dollars canadiens.</p>
-        <Button onClick={() => addBook({ name: trip.title.slice(0, 60), currency: 'CAD', trip_id: trip.id })}>Ouvrir un carnet pour ce voyage</Button>
+        <p className="text-ink-2">Ce projet n’a pas encore de carnet. Un carnet garde les dépenses du projet à part et calcule qui doit quoi, en dollars canadiens.</p>
+        <Button onClick={() => addBook({ name: trip.title.slice(0, 60), currency: 'CAD', trip_id: trip.id })}>Ouvrir un carnet pour ce projet</Button>
       </div>
     </div>
   )

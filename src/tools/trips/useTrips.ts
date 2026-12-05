@@ -26,6 +26,7 @@ export interface TripsValue {
   createTrip: (fields: TripFields) => string
   updateTrip: (trip: Trip, patch: TablesUpdate<'trip'>) => void
   removeTrip: (trip: Trip) => void
+  /** « Onsen !! » arrive en Urgent, « Onsen ! » en Important. */
   addIdea: (tripId: string, title: string) => void
   updateIdea: (idea: TripIdea, patch: TablesUpdate<'trip_activity'>) => void
   removeIdea: (idea: TripIdea) => void
@@ -34,7 +35,7 @@ export interface TripsValue {
   /** Reprend la checklist d'un autre voyage : ses éléments, décochés, sans doublon. Renvoie le nombre copié. */
   copyPrep: (trip: Trip, fromListId: string) => number
   togglePrepItem: (item: PrepItem) => void
-  updatePrepItem: (item: PrepItem, patch: Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note'>) => void
+  updatePrepItem: (item: PrepItem, patch: Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note' | 'priority'>) => void
   removePrepItem: (item: PrepItem) => void
   saveBooking: (tripId: string, fields: BookingFields, booking?: Booking) => string
   removeBooking: (booking: Booking) => void

@@ -34,7 +34,7 @@ export function BudgetTab({ trip, data }: { trip: Trip; data: TripsData }) {
   return (
     <div className="flex flex-col gap-3 px-5 pt-2">
       {lines.length === 0 ? (
-        <p className="py-4 text-center text-ink-2">Combien prévoir pour le transport, le logement, les repas… Le dépensé vient du carnet de dépenses du voyage.</p>
+        <p className="py-4 text-center text-ink-2">Combien prévoir pour le transport, le logement, les repas… Le dépensé vient du carnet de dépenses du projet.</p>
       ) : (
         <>
           <ul className="flex flex-col divide-y divide-rule rounded-lg bg-surface-2" aria-label="Budget prévu">
@@ -72,8 +72,8 @@ export function BudgetTab({ trip, data }: { trip: Trip; data: TripsData }) {
         </>
       )}
       {expensesOn ? (
-        <Link to={`/depenses/voyage/${trip.id}`} className="flex min-h-14 items-center gap-3 rounded-lg bg-surface-2 px-4">
-          <span className="flex-1 text-ink">{spent ? 'Carnet lié' : 'Suivre les dépenses du voyage'}</span>
+        <Link to={`/depenses/projet/${trip.id}`} className="flex min-h-14 items-center gap-3 rounded-lg bg-surface-2 px-4">
+          <span className="flex-1 text-ink">{spent ? 'Carnet lié' : 'Suivre les dépenses du projet'}</span>
           {spent ? <span className="font-mono text-ink tabular-nums">{formatCents(spent.total, spent.currency)}</span> : null}
           <span className="flex items-center gap-1 text-sm font-semibold text-accent-ink">
             {spent ? 'Ouvrir le carnet' : 'Ouvrir un carnet'}

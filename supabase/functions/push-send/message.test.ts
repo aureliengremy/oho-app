@@ -50,4 +50,13 @@ describe('les gestes entre vous deux', () => {
       tag: 'oho-shopping-run',
     })
   })
+
+  it('il manque vraiment quelque chose', () => {
+    expect(gesture('urgent', { actor_names: ['Aurélien'], labels: ['Lait'] })).toEqual({
+      title: 'OhO · Courses',
+      body: 'Aurélien : il manque vraiment lait.',
+      url: '/courses',
+      tag: 'oho-urgent',
+    })
+  })
 })
