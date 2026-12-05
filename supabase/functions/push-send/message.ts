@@ -47,7 +47,7 @@ const signs: Record<string, (name: string) => string> = {
   hug: (n) => `${n} t’envoie un câlin`,
 }
 
-/** Les gestes entre vous deux (lot 17) : merci, clin d'œil, jour de fête, début des courses ; et l'urgent (lot 18). */
+/** Les gestes entre vous deux (lot 17) : merci, clin d'œil, jour de fête, début des courses ; et l'urgent (lot 19). */
 function formatGesture(d: Digest): PushMessage | null {
   const actor = who(d.actor_names)
   switch (d.tool_key) {
@@ -70,7 +70,7 @@ function formatGesture(d: Digest): PushMessage | null {
         tag: 'oho-shopping-run',
       }
     case 'urgent': {
-      // Lot 18 : un article passé en Urgent dans les Courses, un par push (pas de regroupement).
+      // Lot 19 : un article passé en Urgent dans les Courses, un par push (pas de regroupement).
       const what = d.labels.length > 1 ? list(d.labels, d.item_count) : d.labels[0] ? d.labels[0].toLocaleLowerCase('fr') : 'quelque chose'
       return { title: 'OhO · Courses', body: `${actor} : il manque vraiment ${what}.`, url: '/courses', tag: 'oho-urgent' }
     }

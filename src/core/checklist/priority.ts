@@ -1,5 +1,5 @@
 /**
- * Importance d'une ligne (lot 18) : 0 Normal, 1 Important, 2 Urgent.
+ * Importance d'une ligne (lot 19) : 0 Normal, 1 Important, 2 Urgent.
  * Partagée par les Courses, la checklist et les idées des projets.
  */
 export type Priority = 0 | 1 | 2

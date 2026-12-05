@@ -9,7 +9,7 @@ import { PriorityPill } from './PriorityControls'
 /**
  * Une ligne de checklist (Courses, préparation de voyage) de 52 px : case de 48 px, libellé et note,
  * quantité et avatar de qui l'a ajouté (ou « En attente »). Cochée, elle dit qui l'a prise (« par toi »)
- * et le mot se barre d'un trait qui court. Important et Urgent portent leur étiquette (lot 18), sauf
+ * et le mot se barre d'un trait qui court. Important et Urgent portent leur étiquette (lot 19), sauf
  * dans le bloc des urgents où le bloc le dit déjà.
  */
 export function ItemRow({

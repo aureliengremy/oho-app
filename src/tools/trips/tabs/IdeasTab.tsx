@@ -26,7 +26,7 @@ export function IdeasTab({ trip, data }: { trip: Trip; data: TripsData }) {
   const { memberById } = useHousehold()
   const [editing, setEditing] = useState<TripIdea | null>(null)
   const ideas = data.ideas.filter((i) => i.trip_id === trip.id)
-  // Urgent dans un bloc en tête, Important en tête du reste, les faites en bas (lot 18).
+  // Urgent dans un bloc en tête, Important en tête du reste, les faites en bas (lot 19).
   const urgent = ideas.filter((i) => !i.done && asPriority(i.priority) === 2)
   const sorted = [...byPriority(ideas.filter((i) => !i.done && asPriority(i.priority) < 2)), ...ideas.filter((i) => i.done)]
 

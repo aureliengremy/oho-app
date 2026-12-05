@@ -1,5 +1,5 @@
 -- =============================================================================
--- OhO · Lot 18 · Importance à trois niveaux
+-- OhO · Lot 19 · Importance à trois niveaux
 -- priority sur checklist_item (Courses, checklists des projets) et trip_activity
 -- (idées des projets) : 0 Normal, 1 Important, 2 Urgent. Normal par défaut, les
 -- lignes existantes le restent.

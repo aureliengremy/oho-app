@@ -83,7 +83,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
       },
 
       addIdea(tripId, input) {
-        // « Onsen !! » : l'idée arrive en Urgent, comme dans les Courses (lot 18).
+        // « Onsen !! » : l'idée arrive en Urgent, comme dans les Courses (lot 19).
         const { text, priority } = splitPriority(input.trim())
         const title = text.trim() || input.trim()
         const ideas = current()?.ideas.filter((i) => i.trip_id === tripId) ?? []
@@ -282,7 +282,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
               ...(checked ? { priority: 0 } : {}),
             }),
           }),
-          // Coché, l'élément redevient Normal (lot 18).
+          // Coché, l'élément redevient Normal (lot 19).
           () => writes.update(client, 'checklist_item', item.id, checked ? { checked, priority: 0 } : { checked }),
           `« ${item.label} » n’a pas été ${checked ? 'coché' : 'décoché'}. Réessaie.`,
         )

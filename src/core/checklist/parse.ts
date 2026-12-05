@@ -2,7 +2,7 @@ import { splitPriority, type Priority } from './priority'
 
 /**
  * Une entrée de l'ajout rapide : « 3 avocats » donne { label: 'Avocats', quantity: '3', priority: 0 }.
- * « lait !! » donne Urgent, « café ! » Important (lot 18).
+ * « lait !! » donne Urgent, « café ! » Important (lot 19).
  */
 export interface QuickEntry {
   label: string

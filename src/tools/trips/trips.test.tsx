@@ -227,7 +227,7 @@ describe('l’accueil et les réglages', () => {
   })
 })
 
-describe('Projets (lot 18)', () => {
+describe('Projets (lot 19)', () => {
   it('l’ancienne adresse /voyages mène au même projet', async () => {
     const { router } = await open('/voyages/trip-lisbonne/checklist', 'Lisbonne & Porto')
     expect(router.state.location.pathname).toBe('/projets/trip-lisbonne/checklist')

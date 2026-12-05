@@ -26,7 +26,7 @@ export default function ExpensesTool() {
         <Route index element={<Start />} />
         <Route path="nouvelle" element={<NewInDefaultBook />} />
         <Route path="projet/:tripId" element={<TripBookScreen />} />
-        {/* Ancienne adresse (avant le lot 18). */}
+        {/* Ancienne adresse (avant le lot 19). */}
         <Route path="voyage/:tripId" element={<TripBookScreen />} />
         <Route path=":bookId" element={<BookScreen />} />
         <Route path=":bookId/depense/:expenseId" element={<ExpenseScreen />} />

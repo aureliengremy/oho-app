@@ -3,7 +3,7 @@ import { TripScreen } from './TripScreen'
 import { TripsListScreen } from './TripsListScreen'
 import { TripsProvider } from './TripsProvider'
 
-/** Outil Projets (lot 6, renommé au lot 18) : `/projets`, `/projets/:tripId/:onglet`. */
+/** Outil Projets (lot 6, renommé au lot 19) : `/projets`, `/projets/:tripId/:onglet`. */
 export default function TripsTool() {
   return (
     <TripsProvider>

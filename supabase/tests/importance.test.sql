@@ -1,4 +1,4 @@
--- Tests de l'importance (lot 18) : valeurs permises, push « urgent ».
+-- Tests de l'importance (lot 19) : valeurs permises, push « urgent ».
 -- Chaque bloc annule ses écritures (exception rattrapée) pour laisser le seed intact.
 
 do $$

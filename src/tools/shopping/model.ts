@@ -21,10 +21,10 @@ export interface Section {
 
 const bySortOrder = (a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order
 
-/** Ordre dans un rayon : Important d'abord (lot 18), puis l'ordre d'ajout. */
+/** Ordre dans un rayon : Important d'abord (lot 19), puis l'ordre d'ajout. */
 const byImportance = (a: Item, b: Item) => asPriority(b.priority) - asPriority(a.priority) || a.sort_order - b.sort_order
 
-/** Les urgents à acheter, en haut de la liste hors des rayons (lot 18). */
+/** Les urgents à acheter, en haut de la liste hors des rayons (lot 19). */
 export function urgentItems(items: readonly Item[]): Item[] {
   return items.filter((i) => !i.checked && asPriority(i.priority) === 2).sort(bySortOrder)
 }

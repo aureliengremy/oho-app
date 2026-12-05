@@ -72,7 +72,7 @@ export function PrepTab({ trip, data }: { trip: Trip; data: TripsData }) {
     )
   }
 
-  // Urgent dans un bloc en tête, Important en tête du reste, les faits en bas (lot 18).
+  // Urgent dans un bloc en tête, Important en tête du reste, les faits en bas (lot 19).
   const urgent = items.filter((i) => !i.checked && asPriority(i.priority) === 2)
   const sorted = [...byPriority(items.filter((i) => !i.checked && asPriority(i.priority) < 2)), ...items.filter((i) => i.checked)]
   const { done, total, percent } = progress(items)

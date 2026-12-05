@@ -52,7 +52,7 @@ export const tools: readonly ToolDefinition[] = [
     key: 'trips',
     label: 'Projets',
     path: '/projets',
-    // Ancienne adresse (avant le lot 18) : les liens et favoris continuent de marcher.
+    // Ancienne adresse (avant le lot 19) : les liens et favoris continuent de marcher.
     aliases: ['/voyages'],
     icon: BriefcaseBusiness,
     // Après les quatre onglets : Projets vit dans la grille de l'accueil (lot 15).
