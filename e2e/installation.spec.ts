@@ -10,7 +10,7 @@ test('le manifeste est complet et Chrome juge l’app installable', async ({ pag
   expect(manifest).toMatchObject({ id: '/', name: 'OhO', short_name: 'OhO', start_url: '/', scope: '/', display: 'standalone', lang: 'fr' })
   const purposes = manifest.icons.map((i: { purpose?: string }) => i.purpose ?? 'any')
   expect(purposes).toEqual(expect.arrayContaining(['any', 'maskable', 'monochrome']))
-  expect(manifest.shortcuts.map((s: { url: string }) => s.url)).toEqual(['/courses', '/agenda', '/voyages', '/a-regarder', '/depenses'])
+  expect(manifest.shortcuts.map((s: { url: string }) => s.url)).toEqual(['/courses', '/agenda', '/projets', '/a-regarder', '/depenses'])
   expect(manifest.screenshots.length).toBeGreaterThanOrEqual(3)
 
   // Chaque image annoncée existe, avec la taille annoncée.
@@ -31,10 +31,10 @@ test('le manifeste est complet et Chrome juge l’app installable', async ({ pag
 })
 
 test('un raccourci ouvre son outil, même s’il faut d’abord se connecter', async ({ page }) => {
-  await page.goto('/voyages')
+  await page.goto('/projets')
   await expect(page).toHaveURL(/\/connexion/)
   await page.getByLabel('Courriel').fill(accounts.aurelien.email)
   await page.getByLabel('Mot de passe', { exact: true }).fill(accounts.aurelien.password)
   await page.getByRole('button', { name: 'Se connecter' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Voyages' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Projets' })).toBeVisible()
 })

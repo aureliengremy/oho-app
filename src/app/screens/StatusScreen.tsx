@@ -158,7 +158,7 @@ function Backups() {
       <h2 id="sauvegardes" className={heading}>
         Sauvegardes
       </h2>
-      <p className="text-sm text-ink-2">Un export contient tout l’espace : listes, voyages, titres, dépenses et réglages, en un fichier JSON.</p>
+      <p className="text-sm text-ink-2">Un export contient tout l’espace : listes, projets, titres, dépenses et réglages, en un fichier JSON.</p>
       <div className="flex flex-col gap-2">
         <Button onClick={exportNow} disabled={busy !== null}>
           <Download size={18} aria-hidden="true" />

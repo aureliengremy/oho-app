@@ -24,12 +24,12 @@ export function TripsListScreen() {
   if (isPending || isError || !data) {
     return (
       <>
-        <ScreenHeader title="Voyages" />
+        <ScreenHeader title="Projets" />
         {isPending ? (
-          <Skeleton label="Chargement des voyages…" className="px-5 py-4" />
+          <Skeleton label="Chargement des projets…" className="px-5 py-4" />
         ) : (
           <div className="flex flex-col items-start gap-3 px-5 py-6">
-            <p className="text-ink-2">Les voyages ne se sont pas chargés. Vérifie la connexion puis réessaie.</p>
+            <p className="text-ink-2">Les projets ne se sont pas chargés. Vérifie la connexion puis réessaie.</p>
             <Button onClick={refetch}>Réessayer</Button>
           </div>
         )}
@@ -44,7 +44,7 @@ export function TripsListScreen() {
 
   return (
     <div className="flex flex-col pb-24">
-      <ScreenHeader title="Voyages" actions={<LiveBadge />} />
+      <ScreenHeader title="Projets" actions={<LiveBadge />} />
       <ConnectionBanner updatedAt={updatedAt} />
 
       {data.trips.length > 0 ? (
@@ -52,7 +52,7 @@ export function TripsListScreen() {
           {filters.map((f) => (
             <Link
               key={f}
-              to={f === 'all' ? '/voyages' : `/voyages?statut=${f}`}
+              to={f === 'all' ? '/projets' : `/projets?statut=${f}`}
               replace
               aria-current={filter === f ? 'page' : undefined}
               className={cn(
@@ -72,11 +72,11 @@ export function TripsListScreen() {
           <span className="flex size-14 items-center justify-center rounded-[18px] bg-accent-tint text-accent-ink">
             <BriefcaseBusiness size={24} aria-hidden="true" />
           </span>
-          <h2 className="font-display text-xl font-semibold text-ink">Pas encore de voyage</h2>
+          <h2 className="font-display text-xl font-semibold text-ink">Pas encore de projet</h2>
           <p className="text-ink-2">Notez une idée, même sans dates : elle attendra dans « Un jour ».</p>
         </div>
       ) : groups.length === 0 ? (
-        <p className="px-5 py-6 text-ink-2">Aucun voyage avec ce statut.</p>
+        <p className="px-5 py-6 text-ink-2">Aucun projet avec ce statut.</p>
       ) : (
         groups.map(({ group, trips }) => (
           <section key={group} aria-label={groupLabel[group]} className="px-5">
@@ -93,7 +93,7 @@ export function TripsListScreen() {
       <div className="fixed right-5 bottom-[calc(72px+env(safe-area-inset-bottom))] z-10">
         <Button onClick={() => setCreating(true)} className="shadow-lg">
           <Plus size={18} aria-hidden="true" />
-          Voyage
+          Projet
         </Button>
       </div>
 
@@ -102,7 +102,7 @@ export function TripsListScreen() {
         onClose={() => setCreating(false)}
         onSaved={(id) => {
           setCreating(false)
-          navigate(`/voyages/${id}`)
+          navigate(`/projets/${id}`)
         }}
       />
     </div>
@@ -116,7 +116,7 @@ function TripCard({ trip, today }: { trip: Trip; today: string }) {
   return (
     <li>
       <Link
-        to={`/voyages/${trip.id}`}
+        to={`/projets/${trip.id}`}
         className="flex min-h-[72px] items-center gap-3 rounded-lg bg-surface-2 px-4 py-3 hover:bg-card focus-visible:outline-2 focus-visible:outline-accent"
       >
         <span aria-hidden="true" className="flex size-11 flex-none items-center justify-center rounded-md bg-surface text-2xl">

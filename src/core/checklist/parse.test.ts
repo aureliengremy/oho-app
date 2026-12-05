@@ -2,13 +2,23 @@ import { describe, expect, it } from 'vitest'
 import { currentFragment, dropFragment, formatQuantity, isPastedList, parseQuickAdd } from './parse'
 
 describe('parseQuickAdd', () => {
+  it('lit l’importance en fin de mot : « ! » Important, « !! » Urgent', () => {
+    expect(parseQuickAdd('lait !!, café!, 3 avocats !, pain')).toEqual([
+      { label: 'Lait', quantity: null, priority: 2 },
+      { label: 'Café', quantity: null, priority: 1 },
+      { label: 'Avocats', quantity: '3', priority: 1 },
+      { label: 'Pain', quantity: null, priority: 0 },
+    ])
+    expect(parseQuickAdd('!!')).toEqual([])
+  })
+
   it('lit une liste collée : puces, numéros et lignes vides en moins', () => {
     expect(parseQuickAdd('- Lait\n• 3 avocats\n\n1. pain\n2) Beurre\n[ ] sel')).toEqual([
-      { label: 'Lait', quantity: null },
-      { label: 'Avocats', quantity: '3' },
-      { label: 'Pain', quantity: null },
-      { label: 'Beurre', quantity: null },
-      { label: 'Sel', quantity: null },
+      { label: 'Lait', quantity: null, priority: 0 },
+      { label: 'Avocats', quantity: '3', priority: 0 },
+      { label: 'Pain', quantity: null, priority: 0 },
+      { label: 'Beurre', quantity: null, priority: 0 },
+      { label: 'Sel', quantity: null, priority: 0 },
     ])
     expect(isPastedList('lait')).toBe(false)
     expect(isPastedList('lait\n\n')).toBe(false)
@@ -17,17 +27,17 @@ describe('parseQuickAdd', () => {
 
   it('sépare sur la virgule et met une majuscule', () => {
     expect(parseQuickAdd('lait, œufs,pain')).toEqual([
-      { label: 'Lait', quantity: null },
-      { label: 'Œufs', quantity: null },
-      { label: 'Pain', quantity: null },
+      { label: 'Lait', quantity: null, priority: 0 },
+      { label: 'Œufs', quantity: null, priority: 0 },
+      { label: 'Pain', quantity: null, priority: 0 },
     ])
   })
 
   it('lit une quantité devant ou derrière', () => {
     expect(parseQuickAdd('3 avocats; bananes x6; citrons ×2')).toEqual([
-      { label: 'Avocats', quantity: '3' },
-      { label: 'Bananes', quantity: '6' },
-      { label: 'Citrons', quantity: '2' },
+      { label: 'Avocats', quantity: '3', priority: 0 },
+      { label: 'Bananes', quantity: '6', priority: 0 },
+      { label: 'Citrons', quantity: '2', priority: 0 },
     ])
   })
 
@@ -40,7 +50,7 @@ describe('parseQuickAdd', () => {
   })
 
   it('ignore les vides et les doublons', () => {
-    expect(parseQuickAdd(' , lait,, Lait ,  ')).toEqual([{ label: 'Lait', quantity: null }])
+    expect(parseQuickAdd(' , lait,, Lait ,  ')).toEqual([{ label: 'Lait', quantity: null, priority: 0 }])
   })
 })
 

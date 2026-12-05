@@ -190,7 +190,7 @@ function BookingCard({ booking, attachments, onEdit }: { booking: Booking; attac
         {/* Simple lien vers l'outil Dépenses : il lit la réservation lui-même (un outil n'importe pas un autre). */}
         {expensesOn ? (
           <Link
-            to={`/depenses/voyage/${booking.trip_id}?reservation=${booking.id}`}
+            to={`/depenses/projet/${booking.trip_id}?reservation=${booking.id}`}
             aria-label={`Créer la dépense de ${booking.title}`}
             className="flex min-h-11 items-center gap-2 rounded-pill px-1 text-sm font-semibold text-accent-ink"
           >

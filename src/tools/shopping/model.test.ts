@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cartItems, frequent, movedSortOrder, pickList, remainingByList, sectionsFor, suggest } from './model'
+import { cartItems, frequent, movedSortOrder, pickList, remainingByList, sectionsFor, suggest, urgentItems } from './model'
 import type { CatalogEntry, Category, Item, ShoppingList } from './model'
 
 const cat = (id: string, sort_order: number) => ({ id, name: id, sort_order }) as Category
@@ -16,6 +16,17 @@ describe('sectionsFor', () => {
     )
     expect(sections.map((s) => s.category?.id ?? null)).toEqual(['fruits', 'boulangerie', null])
     expect(sections[0].items.map((i) => i.id)).toEqual(['kiwis', 'pommes'])
+  })
+
+  it('met les importants en tête de leur rayon, et sort les urgents à part', () => {
+    const items = [
+      item('kiwis', { category_id: 'fruits', sort_order: 1 }),
+      item('pommes', { category_id: 'fruits', sort_order: 2, priority: 1 }),
+      item('lait', { sort_order: 3, priority: 2 }),
+      item('café', { sort_order: 4, priority: 2, checked: true }),
+    ]
+    expect(sectionsFor(items, [cat('fruits', 1)])[0].items.map((i) => i.id)).toEqual(['pommes', 'kiwis'])
+    expect(urgentItems(items).map((i) => i.id)).toEqual(['lait'])
   })
 
   it('range dans « Sans rayon » un item dont le rayon a disparu', () => {

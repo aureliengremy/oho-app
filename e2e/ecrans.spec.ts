@@ -8,7 +8,7 @@ const screens = [
   ['Rayons', '/courses/rayons'],
   ['Agenda', '/agenda'],
   ['Agenda, mois', '/agenda?vue=mois'],
-  ['Voyages', '/voyages'],
+  ['Projets', '/projets'],
   ['À regarder', '/a-regarder'],
   ['À regarder, liste vide', '/a-regarder?statut=dropped'],
   ['Carnet', `/depenses/${seed.tripBook}`],

@@ -49,7 +49,7 @@ function BookForm({ book, onSaved }: { book?: Book; onSaved: (id: string | null)
       />
       {count > 0 ? <p className="-mt-2 text-sm text-ink-3">La devise ne change plus une fois des dépenses saisies.</p> : null}
       <SelectField
-        label="Voyage lié"
+        label="Projet lié"
         value={tripId}
         onChange={(e) => setTripId(e.target.value)}
         options={[{ value: '', label: 'Aucun' }, ...trips.map((t) => ({ value: t.id, label: `${t.cover_emoji ?? ''} ${t.title}`.trim() }))]}

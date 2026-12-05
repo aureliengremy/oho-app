@@ -20,7 +20,7 @@ export interface PushMessage {
 
 const tools: Record<string, { label: string; path: string; one: string; many: string }> = {
   shopping: { label: 'Courses', path: '/courses', one: 'un article', many: 'articles' },
-  trips: { label: 'Voyages', path: '/voyages', one: 'un élément', many: 'éléments' },
+  trips: { label: 'Projets', path: '/projets', one: 'un élément', many: 'éléments' },
   watchlist: { label: 'À regarder', path: '/a-regarder', one: 'un titre', many: 'titres' },
   expenses: { label: 'Dépenses', path: '/depenses', one: 'une dépense', many: 'dépenses' },
 }
@@ -47,7 +47,7 @@ const signs: Record<string, (name: string) => string> = {
   hug: (n) => `${n} t’envoie un câlin`,
 }
 
-/** Les gestes entre vous deux (lot 17) : merci, clin d'œil, jour de fête, début des courses. */
+/** Les gestes entre vous deux (lot 17) : merci, clin d'œil, jour de fête, début des courses ; et l'urgent (lot 18). */
 function formatGesture(d: Digest): PushMessage | null {
   const actor = who(d.actor_names)
   switch (d.tool_key) {
@@ -69,6 +69,11 @@ function formatGesture(d: Digest): PushMessage | null {
         url: '/courses?ajouter=1',
         tag: 'oho-shopping-run',
       }
+    case 'urgent': {
+      // Lot 18 : un article passé en Urgent dans les Courses, un par push (pas de regroupement).
+      const what = d.labels.length > 1 ? list(d.labels, d.item_count) : d.labels[0] ? d.labels[0].toLocaleLowerCase('fr') : 'quelque chose'
+      return { title: 'OhO · Courses', body: `${actor} : il manque vraiment ${what}.`, url: '/courses', tag: 'oho-urgent' }
+    }
     default:
       return null
   }

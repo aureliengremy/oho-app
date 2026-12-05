@@ -14,11 +14,13 @@ import { Skeleton } from '@/core/ui/Skeleton'
 import { Toast } from '@/core/ui/Toast'
 import { Avatar } from '@/core/ui/Avatar'
 import { ItemRow } from '@/core/checklist/ItemRow'
+import { asPriority } from '@/core/checklist/priority'
+import { UrgentBlock } from '@/core/checklist/PriorityControls'
 import { ItemSheet } from './components/ItemSheet'
 import { ListOptionsSheet, NewListSheet } from './components/ListSheets'
 import { describeAdd } from './components/describeAdd'
 import { QuickAdd } from './components/QuickAdd'
-import { cartItems, frequent, pickList, remainingByList, sectionsFor, type Item, type ShoppingData, type ShoppingList } from './model'
+import { cartItems, frequent, pickList, remainingByList, sectionsFor, urgentItems, type Item, type ShoppingData, type ShoppingList } from './model'
 import { labelKey } from '@/core/checklist/parse'
 import { useShopping } from './useShopping'
 
@@ -115,7 +117,9 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
   const items = data.items.filter((i) => i.checklist_id === list.id)
   const toBuy = items.filter((i) => !i.checked)
   const cart = cartItems(items)
-  const sections = sectionsFor(toBuy, data.categories)
+  const urgent = urgentItems(toBuy)
+  const sections = sectionsFor(toBuy.filter((i) => asPriority(i.priority) < 2), data.categories)
+  const categoryName = new Map(data.categories.map((c) => [c.id, c.name]))
   const counts = remainingByList(data.items)
   const exclude = new Set(toBuy.map((i) => labelKey(i.label)))
   const suggestions = toBuy.length === 0 ? frequent(catalog, exclude) : []
@@ -287,7 +291,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
                   <li key={s.id}>
                     <button
                       type="button"
-                      onClick={() => add([{ label: s.label, quantity: null }])}
+                      onClick={() => add([{ label: s.label, quantity: null, priority: 0 }])}
                       className="flex min-h-11 w-full items-center gap-2 text-left text-ink hover:text-accent-ink"
                     >
                       <Plus size={15} className="text-accent-ink" aria-hidden="true" />
@@ -299,18 +303,35 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
             ) : null}
           </div>
         ) : (
-          sections.map((section) => (
-            <section key={section.category?.id ?? 'sans-rayon'} aria-label={section.category?.name ?? 'Sans rayon'}>
-              <h2 className="px-4 pt-3.5 pb-1 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
-                {section.category?.name ?? 'Sans rayon'}
-              </h2>
-              <ul ref={animated}>
-                {section.items.map((item) => (
-                  <ItemRow key={item.id} item={item} pending={pending.has(item.id)} onToggle={() => toggleWithUndo(item)} onEdit={() => setEditing(item)} />
+          <>
+            {urgent.length > 0 ? (
+              <UrgentBlock title="Il en manque vraiment" count={urgent.length}>
+                {urgent.map((item) => (
+                  <ItemRow
+                    key={item.id}
+                    item={item}
+                    pending={pending.has(item.id)}
+                    context={item.category_id ? categoryName.get(item.category_id) : null}
+                    hidePriority
+                    onToggle={() => toggleWithUndo(item)}
+                    onEdit={() => setEditing(item)}
+                  />
                 ))}
-              </ul>
-            </section>
-          ))
+              </UrgentBlock>
+            ) : null}
+            {sections.map((section) => (
+              <section key={section.category?.id ?? 'sans-rayon'} aria-label={section.category?.name ?? 'Sans rayon'}>
+                <h2 className="px-4 pt-3.5 pb-1 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
+                  {section.category?.name ?? 'Sans rayon'}
+                </h2>
+                <ul ref={animated}>
+                  {section.items.map((item) => (
+                    <ItemRow key={item.id} item={item} pending={pending.has(item.id)} onToggle={() => toggleWithUndo(item)} onEdit={() => setEditing(item)} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </>
         )}
       </div>
 

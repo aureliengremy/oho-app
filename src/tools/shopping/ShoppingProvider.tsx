@@ -9,6 +9,7 @@ import { useLiveQuery, useSync } from '@/core/sync/useSync'
 import { useOptimisticWrites } from '@/core/sync/useOptimisticWrites'
 import { nextSortOrder, movedSortOrder, type Category, type Item, type ShoppingData, type ShoppingList } from './model'
 import { labelKey } from '@/core/checklist/parse'
+import { asPriority } from '@/core/checklist/priority'
 import { catalogKey, fetchCatalog, fetchShopping, shoppingKey, writes } from './queries'
 import { ShoppingContext, type AddResult, type ShoppingValue } from './useShopping'
 
@@ -89,17 +90,23 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
         const inList = data.items.filter((i) => i.checklist_id === listId)
         const byKey = new Map(inList.map((i) => [labelKey(i.label), i]))
         const fromCatalog = new Map(catalog.map((c) => [c.label_key, c]))
-        const result: AddResult = { added: [], restored: [], skipped: [], addedIds: [], restoredIds: [] }
-        const restore: Item[] = []
+        const result: AddResult = { added: [], restored: [], skipped: [], raised: [], addedIds: [], restoredIds: [] }
+        // Ressortis du panier ou montés en importance : chacun avec son importance d'arrivée.
+        const restore: { item: Item; priority: number }[] = []
+        const raise: { item: Item; priority: number }[] = []
         const rows: Item[] = []
         let order = nextSortOrder(inList)
         for (const entry of entries) {
           const k = labelKey(entry.label)
           const existing = byKey.get(k)
-          if (existing && !existing.checked) {
+          if (existing && !existing.checked && entry.priority > asPriority(existing.priority)) {
+            // « lait !! » alors que le lait est déjà sur la liste : il devient urgent.
+            raise.push({ item: existing, priority: entry.priority })
+            result.raised.push(existing.label)
+          } else if (existing && !existing.checked) {
             result.skipped.push(existing.label)
           } else if (existing) {
-            restore.push(existing)
+            restore.push({ item: existing, priority: entry.priority })
             result.restored.push(existing.label)
             result.restoredIds.push(existing.id)
           } else {
@@ -118,6 +125,7 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
               checked: false,
               checked_by: null,
               checked_at: null,
+              priority: entry.priority,
               sort_order: order++,
               created_at: stamp,
               updated_at: stamp,
@@ -129,9 +137,13 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
             result.addedIds.push(rows[rows.length - 1].id)
           }
         }
-        if (rows.length === 0 && restore.length === 0) return result
+        if (rows.length === 0 && restore.length === 0 && raise.length === 0) return result
 
-        const restoreIds = new Set(restore.map((i) => i.id))
+        const changed = [
+          ...restore.map(({ item, priority }) => ({ id: item.id, patch: { ...checkedPatch(false), priority } })),
+          ...raise.map(({ item, priority }) => ({ id: item.id, patch: { priority } })),
+        ]
+        const byId = new Map(changed.map((c) => [c.id, c.patch]))
         const inserts: TablesInsert<'checklist_item'>[] = rows.map((r) => ({
           id: r.id,
           household_id: r.household_id,
@@ -139,22 +151,20 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
           label: r.label,
           quantity: r.quantity,
           category_id: r.category_id,
+          priority: r.priority,
           sort_order: r.sort_order,
         }))
-        const uncheck = { checked: false, checked_by: null, checked_at: null }
         write(
-          (d) => {
-            const restored = mapItems(d, restoreIds, checkedPatch(false))
-            return { ...restored, items: [...restored.items, ...rows] }
-          },
+          (d) => ({ ...d, items: [...d.items.map((i) => (byId.has(i.id) ? { ...i, ...byId.get(i.id) } : i)), ...rows] }),
           async () => {
             if (rows.length > 0) {
               await writes.insertItems(client, inserts)
               void queryClient.invalidateQueries({ queryKey: catalogKey(household.id) })
             }
-            if (restore.length > 0) await writes.updateItems(client, [...restoreIds], { checked: false })
+            for (const { item, priority } of restore) await writes.updateItems(client, [item.id], { checked: false, priority })
+            for (const { item, priority } of raise) await writes.updateItems(client, [item.id], { priority })
           },
-          rows.length + restore.length > 1 ? 'Les articles n’ont pas été ajoutés. Réessaie.' : 'L’article n’a pas été ajouté. Réessaie.',
+          rows.length + changed.length > 1 ? 'Les articles n’ont pas été ajoutés. Réessaie.' : 'L’article n’a pas été ajouté. Réessaie.',
           [
             ...inserts.map<OutboxOp>((row) => ({
               id: uuidv7(),
@@ -164,7 +174,7 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
               row: { ...row, note: null, checked: false },
               queuedAt: now(),
             })),
-            ...restore.map((i) => op(i.id, uncheck)),
+            ...changed.map((c) => op(c.id, c.patch)),
           ],
         )
         return result
@@ -172,10 +182,13 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
 
       toggle(item) {
         const checked = !item.checked
-        const patch = checkedPatch(checked)
+        // Coché, l'article redevient Normal ; décoché, il reprend l'importance qu'on lui passe
+        // (celle d'avant la coche quand c'est « Annuler »).
+        const priority = checked ? 0 : asPriority(item.priority)
+        const patch = { ...checkedPatch(checked), priority }
         write(
           (d) => mapItems(d, new Set([item.id]), patch),
-          () => writes.updateItems(client, [item.id], { checked }),
+          () => writes.updateItems(client, [item.id], { checked, priority }),
           `« ${item.label} » n’a pas été ${checked ? 'coché' : 'décoché'}. Réessaie.`,
           // En file, on garde qui et quand pour l'affichage ; le serveur les repose de toute façon.
           [op(item.id, patch)],

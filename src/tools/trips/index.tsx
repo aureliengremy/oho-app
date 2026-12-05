@@ -3,7 +3,7 @@ import { TripScreen } from './TripScreen'
 import { TripsListScreen } from './TripsListScreen'
 import { TripsProvider } from './TripsProvider'
 
-/** Outil Voyages (lot 6) : `/voyages`, `/voyages/:tripId/:onglet`. */
+/** Outil Projets (lot 6, renommé au lot 18) : `/projets`, `/projets/:tripId/:onglet`. */
 export default function TripsTool() {
   return (
     <TripsProvider>
@@ -11,7 +11,7 @@ export default function TripsTool() {
         <Route index element={<TripsListScreen />} />
         <Route path=":tripId" element={<TripScreen />} />
         <Route path=":tripId/:tab" element={<TripScreen />} />
-        <Route path="*" element={<Navigate to="/voyages" replace />} />
+        <Route path="*" element={<Navigate to="/projets" replace />} />
       </Routes>
     </TripsProvider>
   )

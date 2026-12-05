@@ -65,7 +65,7 @@ export function QuickAdd({
                 <button
                   type="button"
                   onClick={() => {
-                    onAdd([{ label: s.label, quantity: null }])
+                    onAdd([{ label: s.label, quantity: null, priority: 0 }])
                     setText(dropFragment(text))
                   }}
                   aria-label={`Ajouter ${s.label}`}

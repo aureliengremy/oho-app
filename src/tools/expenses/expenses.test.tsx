@@ -191,13 +191,13 @@ describe('les dépenses du mois', () => {
 describe('avec Voyages', () => {
   it('un voyage sans carnet propose d’en ouvrir un, lié au voyage', async () => {
     const { client, router } = await open('/depenses/voyage/trip-japon', 'Japon au printemps')
-    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir un carnet pour ce voyage' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir un carnet pour ce projet' }))
     await waitFor(() => expect(live(client, 'expense_book').find((b) => b.trip_id === 'trip-japon')?.name).toBe('Japon au printemps'))
     await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/depenses\/(?!voyage)/))
   })
 
   it('« Créer la dépense » d’une réservation pré-remplit la saisie et la relie', async () => {
-    const { client, router } = await open('/voyages/trip-lisbonne/reservations', 'Lisbonne & Porto')
+    const { client, router } = await open('/projets/trip-lisbonne/reservations', 'Lisbonne & Porto')
     await userEvent.click(await screen.findByRole('link', { name: 'Créer la dépense de Vol YUL → LIS' }))
     expect(await screen.findByLabelText('Montant')).toBeInTheDocument()
     expect(router.state.location.search).toBe('?reservation=booking-vol')
@@ -209,9 +209,9 @@ describe('avec Voyages', () => {
   })
 
   it('l’onglet Budget montre le dépensé du carnet lié', async () => {
-    await open('/voyages/trip-lisbonne/budget', 'Lisbonne & Porto')
+    await open('/projets/trip-lisbonne/budget', 'Lisbonne & Porto')
     const link = await screen.findByRole('link', { name: /Carnet lié/ })
     expect(flat(link.textContent)).toContain('3 202,99 $')
-    expect(link).toHaveAttribute('href', '/depenses/voyage/trip-lisbonne')
+    expect(link).toHaveAttribute('href', '/depenses/projet/trip-lisbonne')
   })
 })

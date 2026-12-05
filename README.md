@@ -1,6 +1,6 @@
 # OhO
 
-Nos outils, à deux. Une PWA mobile d'abord où Aurélien et Auriane partagent leurs outils du quotidien dans un espace commun : Courses, Voyages, À regarder et Dépenses.
+Nos outils, à deux. Une PWA mobile d'abord où Aurélien et Auriane partagent leurs outils du quotidien dans un espace commun : Courses, Projets (anciennement Voyages), À regarder et Dépenses.
 
 ## Cadrage
 

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { BellRing, CalendarHeart, Heart, ShoppingBasket, Sparkles, X, type LucideIcon } from 'lucide-react'
+import { BellRing, CalendarHeart, CircleAlert, Heart, ShoppingBasket, Sparkles, X, type LucideIcon } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useClient } from '@/core/client'
 import { useHousehold } from '@/core/household/useHousehold'
@@ -114,6 +114,7 @@ export function NotificationsSection() {
     { key: 'thanks', label: 'Mercis', icon: Heart },
     { key: 'nudge', label: 'Clins d’œil', icon: Sparkles },
     ...(tools.some((t) => t.key === 'shopping') ? [{ key: 'shopping_run', label: `Quand ${other} commence les courses`, icon: ShoppingBasket }] : []),
+    ...(tools.some((t) => t.key === 'shopping') ? [{ key: 'urgent', label: 'Quand il manque vraiment quelque chose', icon: CircleAlert }] : []),
     { key: 'together', label: 'Jours de fête', icon: CalendarHeart },
   ]
   const permission = support === 'ok' ? platform.permission() : 'default'
