@@ -1,3 +1,4 @@
+import { countable } from '@/core/checklist/tree'
 import type { Enums, Tables } from '@/core/db/database.types'
 
 export type Trip = Tables<'trip'>
@@ -157,7 +158,9 @@ export function dDay(trip: Pick<Trip, 'start_date'>, today: string): string | nu
 }
 
 /** Avancement de la checklist de préparation : cochés, total, pourcentage arrondi. */
-export function progress(items: readonly Pick<PrepItem, 'checked'>[]): { done: number; total: number; percent: number } {
+export function progress(all: readonly (Pick<PrepItem, 'checked'> & Partial<Pick<PrepItem, 'id' | 'parent_id' | 'is_group'>>)[]): { done: number; total: number; percent: number } {
+  // Les éléments des sous-listes comptent, pas les sous-listes elles-mêmes (lot 18).
+  const items = countable(all)
   const total = items.length
   const done = items.filter((i) => i.checked).length
   return { done, total, percent: total === 0 ? 0 : Math.round((done / total) * 100) }

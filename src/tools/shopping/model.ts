@@ -1,5 +1,6 @@
 import type { Tables } from '@/core/db/database.types'
 import { labelKey } from '@/core/checklist/parse'
+import { countable } from '@/core/checklist/tree'
 
 export type ShoppingList = Tables<'checklist'>
 export type Item = Tables<'checklist_item'>
@@ -37,17 +38,17 @@ export function sectionsFor(items: readonly Item[], categories: readonly Categor
   return sections
 }
 
-/** Les cochés, le plus récent en premier : ce qui est « dans le panier ». */
+/** Les cochés de premier niveau, le plus récent en premier : ce qui est « dans le panier ». */
 export function cartItems(items: readonly Item[]): Item[] {
   return items
-    .filter((i) => i.checked)
+    .filter((i) => i.checked && !i.parent_id)
     .sort((a, b) => (b.checked_at ?? '').localeCompare(a.checked_at ?? ''))
 }
 
-/** Nombre d'items à acheter par liste, pour les pastilles. */
+/** Nombre d'items à acheter par liste, pour les pastilles (les éléments des sous-listes, pas les sous-listes). */
 export function remainingByList(items: readonly Item[]): Map<string, number> {
   const counts = new Map<string, number>()
-  for (const item of items) if (!item.checked) counts.set(item.checklist_id, (counts.get(item.checklist_id) ?? 0) + 1)
+  for (const item of countable(items)) if (!item.checked) counts.set(item.checklist_id, (counts.get(item.checklist_id) ?? 0) + 1)
   return counts
 }
 

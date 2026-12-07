@@ -8,7 +8,8 @@ import { overlay, type OutboxOp } from '@/core/sync/outbox'
 import { useLiveQuery, useSync } from '@/core/sync/useSync'
 import { useOptimisticWrites } from '@/core/sync/useOptimisticWrites'
 import { nextSortOrder, movedSortOrder, type Category, type Item, type ShoppingData, type ShoppingList } from './model'
-import { labelKey } from '@/core/checklist/parse'
+import { labelKey, parseQuickAdd } from '@/core/checklist/parse'
+import { childrenOf, syncGroups, withChildren } from '@/core/checklist/tree'
 import { catalogKey, fetchCatalog, fetchShopping, shoppingKey, writes } from './queries'
 import { ShoppingContext, type AddResult, type ShoppingValue } from './useShopping'
 
@@ -19,7 +20,8 @@ const ITEMS = 'checklist_item'
 /** Les articles vus par l'écran : ceux du serveur, avec les écritures en attente, sans les supprimés. */
 function withOutbox(data: ShoppingData, outbox: readonly OutboxOp[]): ShoppingData {
   if (!outbox.some((op) => op.table === ITEMS)) return data
-  return { ...data, items: overlay(data.items, outbox, ITEMS).filter((i) => !i.deleted_at) }
+  // Hors ligne, la base n'a pas encore recoché les sous-listes : on fait le même calcul ici.
+  return { ...data, items: syncGroups(overlay(data.items, outbox, ITEMS).filter((i) => !i.deleted_at)) }
 }
 
 /**
@@ -65,7 +67,26 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
     const catalog = catalogQuery.data ?? []
     const mapItems = (data: ShoppingData, ids: ReadonlySet<string>, patch: Partial<Item>): ShoppingData => ({
       ...data,
-      items: data.items.map((i) => (ids.has(i.id) ? { ...i, ...patch } : i)),
+      items: syncGroups(data.items.map((i) => (ids.has(i.id) ? { ...i, ...patch } : i))),
+    })
+    const insertOp = (row: TablesInsert<'checklist_item'>): OutboxOp => ({
+      id: uuidv7(),
+      kind: 'insert',
+      table: ITEMS,
+      rowId: row.id!,
+      row: { ...row, note: row.note ?? null, checked: false },
+      queuedAt: now(),
+    })
+    const toInsert = (r: Item): TablesInsert<'checklist_item'> => ({
+      id: r.id,
+      household_id: r.household_id,
+      checklist_id: r.checklist_id,
+      parent_id: r.parent_id,
+      is_group: r.is_group,
+      label: r.label,
+      quantity: r.quantity,
+      category_id: r.category_id,
+      sort_order: r.sort_order,
     })
     const checkedPatch = (checked: boolean): Partial<Item> => ({
       checked,
@@ -84,9 +105,10 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
       error,
       dismissError,
 
-      addEntries(listId, entries) {
+      addEntries(listId, entries, parentId = null) {
         const data = current()
-        const inList = data.items.filter((i) => i.checklist_id === listId)
+        // On compare au même niveau : « Chips » peut être dans la liste et dans « Apéro ».
+        const inList = data.items.filter((i) => i.checklist_id === listId && (i.parent_id ?? null) === parentId)
         const byKey = new Map(inList.map((i) => [labelKey(i.label), i]))
         const fromCatalog = new Map(catalog.map((c) => [c.label_key, c]))
         const result: AddResult = { added: [], restored: [], skipped: [], addedIds: [], restoredIds: [] }
@@ -110,6 +132,8 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
               id: uuidv7(),
               household_id: household.id,
               checklist_id: listId,
+              parent_id: parentId,
+              is_group: false,
               label,
               quantity: entry.quantity,
               note: null,
@@ -132,20 +156,12 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
         if (rows.length === 0 && restore.length === 0) return result
 
         const restoreIds = new Set(restore.map((i) => i.id))
-        const inserts: TablesInsert<'checklist_item'>[] = rows.map((r) => ({
-          id: r.id,
-          household_id: r.household_id,
-          checklist_id: r.checklist_id,
-          label: r.label,
-          quantity: r.quantity,
-          category_id: r.category_id,
-          sort_order: r.sort_order,
-        }))
+        const inserts = rows.map(toInsert)
         const uncheck = { checked: false, checked_by: null, checked_at: null }
         write(
           (d) => {
             const restored = mapItems(d, restoreIds, checkedPatch(false))
-            return { ...restored, items: [...restored.items, ...rows] }
+            return { ...restored, items: syncGroups([...restored.items, ...rows]) }
           },
           async () => {
             if (rows.length > 0) {
@@ -156,14 +172,7 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
           },
           rows.length + restore.length > 1 ? 'Les articles n’ont pas été ajoutés. Réessaie.' : 'L’article n’a pas été ajouté. Réessaie.',
           [
-            ...inserts.map<OutboxOp>((row) => ({
-              id: uuidv7(),
-              kind: 'insert',
-              table: ITEMS,
-              rowId: row.id!,
-              row: { ...row, note: null, checked: false },
-              queuedAt: now(),
-            })),
+            ...inserts.map(insertOp),
             ...restore.map((i) => op(i.id, uncheck)),
           ],
         )
@@ -171,49 +180,141 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
       },
 
       toggle(item) {
+        const kids = item.is_group ? childrenOf(current().items, item.id) : []
+        // Un groupe qui a des éléments se coche par eux : l'anneau coche tout ce qui reste,
+        // ou décoche tout quand c'est fini. La base recoche le groupe d'elle-même.
         const checked = !item.checked
+        const targets = kids.length > 0 ? kids.filter((k) => k.checked !== checked) : [item]
+        if (targets.length === 0) return []
+        const ids = targets.map((t) => t.id)
         const patch = checkedPatch(checked)
         write(
-          (d) => mapItems(d, new Set([item.id]), patch),
-          () => writes.updateItems(client, [item.id], { checked }),
+          (d) => mapItems(d, new Set(ids), patch),
+          () => writes.updateItems(client, ids, { checked }),
           `« ${item.label} » n’a pas été ${checked ? 'coché' : 'décoché'}. Réessaie.`,
           // En file, on garde qui et quand pour l'affichage ; le serveur les repose de toute façon.
-          [op(item.id, patch)],
+          ids.map((id) => op(id, patch)),
         )
+        return targets
       },
 
-      updateItem(item, patch) {
+      restoreChecks(previous) {
+        for (const checked of [true, false]) {
+          const rows = previous.filter((p) => !!p.checked === checked)
+          if (rows.length === 0) continue
+          const byId = new Map(rows.map((r) => [r.id, r]))
+          const back = (i: Item) => ({ checked: i.checked, checked_by: i.checked_by, checked_at: i.checked_at })
+          write(
+            (d) => ({ ...d, items: syncGroups(d.items.map((i) => (byId.has(i.id) ? { ...i, ...back(byId.get(i.id)!) } : i))) }),
+            () => writes.updateItems(client, [...byId.keys()], { checked }),
+            'Le geste n’a pas été annulé. Réessaie.',
+            rows.map((r) => op(r.id, back(r))),
+          )
+        }
+      },
+
+      updateItem(item, patch, sub) {
+        const all = current().items
+        const kids = childrenOf(all, item.id)
+        const becomesGroup = sub?.on === true && !item.is_group && !item.parent_id
+        const endsGroup = sub?.on === false && item.is_group
+        const fields: Partial<Item> = { ...patch }
+        if (becomesGroup) Object.assign(fields, { is_group: true, quantity: null })
+        if (endsGroup) fields.is_group = false
+        let added: Item[] = []
+        if (sub?.on && (becomesGroup || kids.length === 0) && sub.text.trim()) {
+          const known = new Set(kids.map((k) => labelKey(k.label)))
+          let order = nextSortOrder(kids)
+          const stamp = now()
+          added = parseQuickAdd(sub.text)
+            .filter((e) => !known.has(labelKey(e.label)))
+            .map((e) => ({
+              id: uuidv7(),
+              household_id: household.id,
+              checklist_id: item.checklist_id,
+              parent_id: item.id,
+              is_group: false,
+              label: e.label,
+              quantity: e.quantity,
+              note: null,
+              category_id: null,
+              catalog_item_id: null,
+              checked: false,
+              checked_by: null,
+              checked_at: null,
+              sort_order: order++,
+              created_at: stamp,
+              updated_at: stamp,
+              created_by: myId,
+              updated_by: myId,
+              deleted_at: null,
+            }))
+        }
+        const dropped = endsGroup && !sub?.keep ? kids : []
+        const kept = endsGroup && sub?.keep ? kids : []
+        let order = nextSortOrder(all.filter((i) => i.checklist_id === item.checklist_id && !i.parent_id))
+        // Gardés, les éléments remontent dans la liste, au rayon de leur ancien groupe.
+        const keptPatch = new Map(kept.map((k) => [k.id, { parent_id: null, sort_order: order++, category_id: k.category_id ?? item.category_id }]))
+        const deleted_at = now()
+        const droppedIds = dropped.map((k) => k.id)
+        const inserts = added.map(toInsert)
         write(
-          (d) => mapItems(d, new Set([item.id]), patch),
+          (d) => ({
+            ...d,
+            items: syncGroups([
+              ...d.items
+                .filter((i) => !droppedIds.includes(i.id))
+                .map((i) => (i.id === item.id ? { ...i, ...fields } : keptPatch.has(i.id) ? { ...i, ...keptPatch.get(i.id)! } : i)),
+              ...added,
+            ]),
+          }),
           async () => {
-            await writes.updateItems(client, [item.id], patch)
+            // Dans l'ordre que la base accepte : le groupe existe avant ses éléments, et il se
+            // vide avant de redevenir un article simple.
+            for (const [id, p] of keptPatch) await writes.updateItems(client, [id], p)
+            if (droppedIds.length > 0) await writes.updateItems(client, droppedIds, { deleted_at })
+            await writes.updateItems(client, [item.id], fields)
             // Le rayon choisi devient celui que le catalogue proposera la prochaine fois.
             if (patch.category_id !== undefined && patch.category_id !== item.category_id && item.catalog_item_id) {
               await writes.updateCatalog(client, item.catalog_item_id, { default_category_id: patch.category_id })
               void queryClient.invalidateQueries({ queryKey: catalogKey(household.id) })
             }
+            if (inserts.length > 0) {
+              await writes.insertItems(client, inserts)
+              void queryClient.invalidateQueries({ queryKey: catalogKey(household.id) })
+            }
           },
           'La modification n’a pas été enregistrée. Réessaie.',
-          [op(item.id, patch)],
+          [
+            ...[...keptPatch].map(([id, p]) => op(id, p)),
+            ...droppedIds.map((id) => op(id, { deleted_at })),
+            op(item.id, fields),
+            ...inserts.map(insertOp),
+          ],
         )
+        return added.length
       },
 
       removeItem(item) {
         const deleted_at = now()
+        const gone = new Set(withChildren(current().items, item).map((i) => i.id))
         write(
-          (d) => ({ ...d, items: d.items.filter((i) => i.id !== item.id) }),
+          (d) => ({ ...d, items: syncGroups(d.items.filter((i) => !gone.has(i.id))) }),
+          // La base fait suivre les éléments d'un groupe supprimé ; hors ligne, la file les porte aussi.
           () => writes.updateItems(client, [item.id], { deleted_at }),
           `« ${item.label} » n’a pas été supprimé. Réessaie.`,
-          [op(item.id, { deleted_at })],
+          [...gone].map((id) => op(id, { deleted_at })),
         )
       },
 
       restoreItems(items) {
         if (items.length === 0) return
-        const ids = items.map((i) => i.id)
+        // Le groupe d'abord, ses éléments ensuite (la base les restaure aussi avec lui).
+        const ordered = [...items].sort((a, b) => Number(!!a.parent_id) - Number(!!b.parent_id))
+        const ids = ordered.map((i) => i.id)
         const known = new Set(ids)
         write(
-          (d) => ({ ...d, items: [...d.items.filter((i) => !known.has(i.id)), ...items.map((i) => ({ ...i, deleted_at: null }))] }),
+          (d) => ({ ...d, items: syncGroups([...d.items.filter((i) => !known.has(i.id)), ...ordered.map((i) => ({ ...i, deleted_at: null }))]) }),
           () => writes.updateItems(client, ids, { deleted_at: null }),
           items.length > 1 ? 'Les articles ne sont pas revenus. Réessaie.' : `« ${items[0].label} » n’est pas revenu. Réessaie.`,
           ids.map((id) => op(id, { deleted_at: null })),
@@ -222,7 +323,11 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
 
       clearChecked(listId) {
         write(
-          (d) => ({ ...d, items: d.items.filter((i) => !(i.checklist_id === listId && i.checked)) }),
+          (d) => {
+            // Comme la base : le premier niveau coché part, avec les éléments de ses sous-listes.
+            const cleared = new Set(d.items.filter((i) => i.checklist_id === listId && i.checked && !i.parent_id).map((i) => i.id))
+            return { ...d, items: d.items.filter((i) => !cleared.has(i.id) && !(i.parent_id && cleared.has(i.parent_id))) }
+          },
           () => writes.clearChecked(client, listId),
           'Le panier n’a pas été vidé. Réessaie.',
         )
