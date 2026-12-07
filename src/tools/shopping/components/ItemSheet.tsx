@@ -6,17 +6,21 @@ import { relativeTime } from '@/core/lib/time'
 import { Button } from '@/core/ui/Button'
 import { Field } from '@/core/ui/Field'
 import { Sheet } from '@/core/ui/Sheet'
+import { SubListFields, type SubListChoice } from '@/core/checklist/SubListFields'
 import type { Category, Item } from '../model'
 import { useShopping } from '../useShopping'
 
-/** Modifier un article : libellé, quantité, note, rayon, importance ; ou le supprimer. */
+/** Modifier un article : libellé, quantité, note, rayon, importance, sous-liste ; ou le supprimer. */
 export function ItemSheet({
   item,
+  childCount = 0,
   categories,
   onClose,
   onRemoved,
 }: {
   item: Item | null
+  /** Éléments de sa sous-liste, s'il en a une. */
+  childCount?: number
   categories: Category[]
   onClose: () => void
   /** Après « Supprimer l'article » : l'écran propose « Annuler ». */
@@ -24,18 +28,20 @@ export function ItemSheet({
 }) {
   return (
     <Sheet open={item !== null} onClose={onClose} title={item?.label ?? ''} eyebrow="Article">
-      {item ? <ItemForm key={item.id} item={item} categories={categories} onDone={onClose} onRemoved={onRemoved} /> : null}
+      {item ? <ItemForm key={item.id} item={item} childCount={childCount} categories={categories} onDone={onClose} onRemoved={onRemoved} /> : null}
     </Sheet>
   )
 }
 
 function ItemForm({
   item,
+  childCount,
   categories,
   onDone,
   onRemoved,
 }: {
   item: Item
+  childCount: number
   categories: Category[]
   onDone: () => void
   onRemoved?: (item: Item) => void
@@ -48,27 +54,32 @@ function ItemForm({
   const [categoryId, setCategoryId] = useState(item.category_id ?? '')
   const [priority, setPriority] = useState(asPriority(item.priority))
   const other = members.find((m) => m.profile.id !== me?.profile.id)?.profile.display_name
+  const [sub, setSub] = useState<SubListChoice>({ on: item.is_group, text: '', keep: true })
   const author = memberById(item.created_by)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     const trimmed = label.trim()
     if (!trimmed) return
-    updateItem(item, {
-      label: trimmed,
-      quantity: quantity.trim() || null,
-      note: note.trim() || null,
-      category_id: categoryId || null,
-      priority,
-    })
+    updateItem(
+      item,
+      {
+        label: trimmed,
+        quantity: sub.on ? null : quantity.trim() || null,
+        note: note.trim() || null,
+        category_id: categoryId || null,
+        priority,
+      },
+      item.parent_id ? undefined : sub,
+    )
     onDone()
   }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <Field label="Nom" value={label} onChange={(e) => setLabel(e.target.value)} required maxLength={120} />
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Quantité" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="2, 500 g…" />
+      <div className={sub.on ? 'flex flex-col' : 'grid grid-cols-2 gap-3'}>
+        {sub.on ? null : <Field label="Quantité" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="2, 500 g…" />}
         <div className="flex flex-col gap-2">
           <label htmlFor="item-category" className="font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
             Rayon
@@ -94,13 +105,14 @@ function ItemForm({
         onChange={setPriority}
         urgentHint={other ? `Monte tout en haut de la liste et prévient ${other}.` : undefined}
       />
+      <SubListFields label={label} childCount={childCount} canBeGroup={!item.parent_id} value={sub} onChange={setSub} />
       {author ? (
         <p className="text-sm text-ink-3">
           Ajouté par {author.profile.display_name} · {relativeTime(item.created_at)}
         </p>
       ) : null}
       <div className="flex flex-col gap-2">
-        <Button type="submit">Enregistrer</Button>
+        <Button type="submit">{sub.on && childCount === 0 && sub.text.trim() ? 'Enregistrer avec ses éléments' : 'Enregistrer'}</Button>
         <Button
           variant="ghost"
           className="text-bad hover:bg-bad-tint"
@@ -110,7 +122,7 @@ function ItemForm({
             onRemoved?.(item)
           }}
         >
-          Supprimer l’article
+          {childCount > 0 ? `Supprimer avec ses ${childCount} éléments` : 'Supprimer l’article'}
         </Button>
       </div>
     </form>

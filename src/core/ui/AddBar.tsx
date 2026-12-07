@@ -8,11 +8,16 @@ export function AddBar({
   placeholder,
   onAdd,
   className,
+  autoFocus,
+  onBlurEmpty,
 }: {
   label: string
   placeholder: string
   onAdd: (text: string) => void
   className?: string
+  autoFocus?: boolean
+  /** Le champ perd le focus sans rien dedans (ex. refermer l'ajout dans une sous-liste). */
+  onBlurEmpty?: () => void
 }) {
   const [text, setText] = useState('')
   const submit = (event: FormEvent) => {
@@ -29,6 +34,11 @@ export function AddBar({
         onChange={(e) => setText(e.target.value)}
         placeholder={placeholder}
         enterKeyHint="done"
+        autoFocus={autoFocus}
+        onBlur={(e) => {
+          // Un appui sur « + » garde le champ ouvert : le focus part vers le bouton du même formulaire.
+          if (!text.trim() && !e.currentTarget.form?.contains(e.relatedTarget)) onBlurEmpty?.()
+        }}
         className="min-h-12 flex-1 rounded-pill border border-transparent bg-surface-2 px-4 text-base text-ink placeholder:text-ink-4 focus:border-accent focus:outline-none"
       />
       <button

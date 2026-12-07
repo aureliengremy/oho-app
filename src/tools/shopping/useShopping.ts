@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { TablesUpdate } from '@/core/db/database.types'
 import type { QuickEntry } from '@/core/checklist/parse'
+import type { SubListChoice } from '@/core/checklist/SubListFields'
 import type { CatalogEntry, Category, Item, ShoppingData, ShoppingList } from './model'
 
 /** Ce que l'ajout rapide a fait : ajoutés, remis hors du panier, déjà présents. */
@@ -29,11 +30,23 @@ export interface ShoppingValue {
   refetch: () => void
   error: string | null
   dismissError: () => void
-  addEntries: (listId: string, entries: QuickEntry[]) => AddResult
-  toggle: (item: Item) => void
-  updateItem: (item: Item, patch: Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note' | 'category_id' | 'priority'>) => void
+  /** Ajoute à la liste, ou dans une sous-liste avec `parentId` (lot 18). */
+  addEntries: (listId: string, entries: QuickEntry[], parentId?: string | null) => AddResult
+  /**
+   * Coche ou décoche. Pour une sous-liste : coche tout ce qui reste, ou décoche tout quand elle est finie.
+   * Renvoie les lignes touchées telles qu'elles étaient, pour « Annuler ».
+   */
+  toggle: (item: Item) => Item[]
+  /** Remet les coches de ces lignes comme elles étaient. */
+  restoreChecks: (previous: Item[]) => void
+  /** Modifie un article et, avec `sub`, allume ou éteint sa sous-liste. Renvoie le nombre d'éléments ajoutés dedans. */
+  updateItem: (
+    item: Item,
+    patch: Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note' | 'category_id' | 'priority'>,
+    sub?: SubListChoice,
+  ) => number
   removeItem: (item: Item) => void
-  /** Remet des articles supprimés (« Annuler » après une suppression ou « Vider les cochés »). */
+  /** Remet des articles supprimés (« Annuler » après une suppression ou « Vider les cochés »), sous-listes comprises. */
   restoreItems: (items: Item[]) => void
   clearChecked: (listId: string) => void
   createList: (name: string) => string

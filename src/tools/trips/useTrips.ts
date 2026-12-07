@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { TablesInsert, TablesUpdate } from '@/core/db/database.types'
+import type { SubListChoice } from '@/core/checklist/SubListFields'
 import type { Attachment, Booking, BudgetLine, PrepItem, Trip, TripIdea, TripsData } from './model'
 
 export type TripFields = Pick<TablesInsert<'trip'>, 'title' | 'destination' | 'start_date' | 'end_date' | 'status' | 'cover_emoji' | 'notes'>
@@ -8,6 +9,7 @@ export type BookingFields = Pick<
   TablesInsert<'booking'>,
   'kind' | 'title' | 'starts_at' | 'ends_at' | 'tz' | 'reference' | 'url' | 'note' | 'amount' | 'currency'
 >
+export type PrepItemFields = Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note' | 'priority'>
 export type BudgetFields = Pick<TablesInsert<'trip_budget_line'>, 'category' | 'planned_amount' | 'currency'>
 
 /** 20 Mo, la limite du bucket et de `attachment.size_bytes`. */
@@ -31,11 +33,19 @@ export interface TripsValue {
   updateIdea: (idea: TripIdea, patch: TablesUpdate<'trip_activity'>) => void
   removeIdea: (idea: TripIdea) => void
   createPrepList: (trip: Trip) => void
-  addPrepItems: (listId: string, input: string) => number
+  /** Ajoute des éléments à la checklist, ou dans une sous-liste avec `parentId`. Renvoie le nombre ajouté. */
+  addPrepItems: (listId: string, input: string, parentId?: string | null) => number
   /** Reprend la checklist d'un autre voyage : ses éléments, décochés, sans doublon. Renvoie le nombre copié. */
   copyPrep: (trip: Trip, fromListId: string) => number
-  togglePrepItem: (item: PrepItem) => void
-  updatePrepItem: (item: PrepItem, patch: Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note' | 'priority'>) => void
+  /**
+   * Coche ou décoche. Pour une sous-liste : coche tout ce qui reste, ou décoche tout quand elle est finie.
+   * Renvoie les lignes touchées telles qu'elles étaient, pour « Annuler ».
+   */
+  togglePrepItem: (item: PrepItem) => PrepItem[]
+  /** Remet les coches de ces lignes comme elles étaient. */
+  restorePrepChecks: (previous: PrepItem[]) => void
+  /** Modifie un élément et, avec `sub`, allume ou éteint sa sous-liste. Renvoie le nombre d'éléments ajoutés dedans. */
+  updatePrepItem: (item: PrepItem, patch: PrepItemFields, sub?: SubListChoice) => number
   removePrepItem: (item: PrepItem) => void
   saveBooking: (tripId: string, fields: BookingFields, booking?: Booking) => string
   removeBooking: (booking: Booking) => void

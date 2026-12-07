@@ -85,6 +85,8 @@ export const writes = {
   // Toutes ces tables ont une colonne id : on passe par 'trip' pour le typage du filtre.
   update: <T extends Writable>(client: OhoClient, table: T, id: string, patch: TablesUpdate<T>) =>
     check(client.from(table as 'trip').update(patch as never).eq('id', id)),
+  updateMany: <T extends Writable>(client: OhoClient, table: T, ids: string[], patch: TablesUpdate<T>) =>
+    check(client.from(table as 'trip').update(patch as never).in('id', ids)),
 }
 
 /** Le dépensé du carnet lié au voyage, par poste (vue `trip_budget_view`, lot 13). Null sans carnet. */

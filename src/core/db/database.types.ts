@@ -451,8 +451,10 @@ export type Database = {
           deleted_at: string | null
           household_id: string
           id: string
+          is_group: boolean
           label: string
           note: string | null
+          parent_id: string | null
           priority: number
           quantity: string | null
           sort_order: number
@@ -471,8 +473,10 @@ export type Database = {
           deleted_at?: string | null
           household_id: string
           id?: string
+          is_group?: boolean
           label: string
           note?: string | null
+          parent_id?: string | null
           priority?: number
           quantity?: string | null
           sort_order: number
@@ -491,8 +495,10 @@ export type Database = {
           deleted_at?: string | null
           household_id?: string
           id?: string
+          is_group?: boolean
           label?: string
           note?: string | null
+          parent_id?: string | null
           priority?: number
           quantity?: string | null
           sort_order?: number
@@ -541,6 +547,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "household"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checklist_item_parent_fkey"
+            columns: ["household_id", "parent_id"]
+            isOneToOne: false
+            referencedRelation: "checklist_item"
+            referencedColumns: ["household_id", "id"]
           },
           {
             foreignKeyName: "checklist_item_updated_by_fkey"
