@@ -1,5 +1,6 @@
 import type { Tables } from '@/core/db/database.types'
 import { labelKey } from '@/core/checklist/parse'
+import { asPriority } from '@/core/checklist/priority'
 import { countable } from '@/core/checklist/tree'
 
 export type ShoppingList = Tables<'checklist'>
@@ -21,7 +22,19 @@ export interface Section {
 
 const bySortOrder = (a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order
 
-/** Les items à acheter groupés par rayon, dans l'ordre du magasin ; les sans-rayon à la fin. */
+/** Ordre dans un rayon : Important d'abord (lot 19), puis l'ordre d'ajout. */
+const byImportance = (a: Item, b: Item) => asPriority(b.priority) - asPriority(a.priority) || a.sort_order - b.sort_order
+
+/** Les urgents à acheter, en haut de la liste hors des rayons (lot 19). */
+export function urgentItems(items: readonly Item[]): Item[] {
+  return items.filter((i) => !i.checked && asPriority(i.priority) === 2).sort(bySortOrder)
+}
+
+/**
+ * Les items à acheter groupés par rayon, dans l'ordre du magasin ; les sans-rayon à la fin.
+ * Les importants passent en tête de leur rayon. Les urgents vont à part (`urgentItems`) :
+ * l'écran les retire avant d'appeler.
+ */
 export function sectionsFor(items: readonly Item[], categories: readonly Category[]): Section[] {
   const known = new Map(categories.map((c) => [c.id, c]))
   const groups = new Map<string | null, Item[]>()
@@ -32,9 +45,9 @@ export function sectionsFor(items: readonly Item[], categories: readonly Categor
   const sections: Section[] = [...categories]
     .sort(bySortOrder)
     .filter((c) => groups.has(c.id))
-    .map((c) => ({ category: c, items: groups.get(c.id)!.sort(bySortOrder) }))
+    .map((c) => ({ category: c, items: groups.get(c.id)!.sort(byImportance) }))
   const loose = groups.get(null)
-  if (loose) sections.push({ category: null, items: loose.sort(bySortOrder) })
+  if (loose) sections.push({ category: null, items: loose.sort(byImportance) })
   return sections
 }
 

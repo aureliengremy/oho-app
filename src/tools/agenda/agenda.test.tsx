@@ -41,8 +41,8 @@ describe('agenda', () => {
     renderApp(withAgenda(), '/')
     const nav = await screen.findByRole('navigation', { name: 'Navigation principale' })
     expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Courses', 'Agenda', 'À regarder', 'Dépenses'])
-    // Voyages reste dans la grille de l'accueil.
-    expect(screen.getByRole('link', { name: 'Voyages' })).toHaveAttribute('href', '/voyages')
+    // Projets reste dans la grille de l'accueil.
+    expect(screen.getByRole('link', { name: 'Projets' })).toHaveAttribute('href', '/projets')
   })
 
   it('montre « Cette semaine » sur l’accueil', async () => {

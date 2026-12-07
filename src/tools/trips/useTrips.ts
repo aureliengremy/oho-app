@@ -9,7 +9,7 @@ export type BookingFields = Pick<
   TablesInsert<'booking'>,
   'kind' | 'title' | 'starts_at' | 'ends_at' | 'tz' | 'reference' | 'url' | 'note' | 'amount' | 'currency'
 >
-export type PrepItemFields = Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note'>
+export type PrepItemFields = Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note' | 'priority'>
 export type BudgetFields = Pick<TablesInsert<'trip_budget_line'>, 'category' | 'planned_amount' | 'currency'>
 
 /** 20 Mo, la limite du bucket et de `attachment.size_bytes`. */
@@ -28,6 +28,7 @@ export interface TripsValue {
   createTrip: (fields: TripFields) => string
   updateTrip: (trip: Trip, patch: TablesUpdate<'trip'>) => void
   removeTrip: (trip: Trip) => void
+  /** « Onsen !! » arrive en Urgent, « Onsen ! » en Important. */
   addIdea: (tripId: string, title: string) => void
   updateIdea: (idea: TripIdea, patch: TablesUpdate<'trip_activity'>) => void
   removeIdea: (idea: TripIdea) => void

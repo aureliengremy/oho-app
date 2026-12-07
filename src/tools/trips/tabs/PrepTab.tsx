@@ -2,6 +2,8 @@ import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { Copy, ListChecks } from 'lucide-react'
 import { GroupRow } from '@/core/checklist/GroupRow'
 import { ItemRow } from '@/core/checklist/ItemRow'
+import { asPriority, byPriority } from '@/core/checklist/priority'
+import { PriorityPicker, UrgentBlock } from '@/core/checklist/PriorityControls'
 import { SubListFields, type SubListChoice } from '@/core/checklist/SubListFields'
 import { childrenOf, topLevel } from '@/core/checklist/tree'
 import { Toast } from '@/core/ui/Toast'
@@ -30,10 +32,10 @@ export function PrepTab({ trip, data }: { trip: Trip; data: TripsData }) {
       <>
         <Button variant={list ? 'primary' : 'secondary'} onClick={() => setChoosing(true)}>
           <Copy size={18} aria-hidden="true" />
-          Reprendre celle d’un autre voyage
+          Reprendre celle d’un autre projet
         </Button>
         <Sheet open={choosing} onClose={() => setChoosing(false)} title="Reprendre une checklist" eyebrow="Préparation">
-          <p className="text-ink-2">Les éléments sont copiés décochés ; le voyage d’origine ne change pas.</p>
+          <p className="text-ink-2">Les éléments sont copiés décochés ; le projet d’origine ne change pas.</p>
           <ul className="divide-y divide-rule border-y border-rule">
             {sources.map(({ trip: from, listId, count }) => (
               <li key={listId}>
@@ -78,8 +80,10 @@ export function PrepTab({ trip, data }: { trip: Trip; data: TripsData }) {
     )
   }
 
+  // Urgent dans un bloc en tête, Important en tête du reste, les faits en bas (lot 19).
   const top = topLevel(items)
-  const sorted = [...top.filter((i) => !i.checked), ...top.filter((i) => i.checked)]
+  const urgent = top.filter((i) => !i.checked && asPriority(i.priority) === 2)
+  const sorted = [...byPriority(top.filter((i) => !i.checked && asPriority(i.priority) < 2)), ...top.filter((i) => i.checked)]
   const toggleGroup = (group: PrepItem) => {
     const previous = togglePrepItem(group)
     if (previous.length === 0) return
@@ -95,6 +99,23 @@ export function PrepTab({ trip, data }: { trip: Trip; data: TripsData }) {
     })
   }
   const { done, total, percent } = progress(items)
+  const row = (item: PrepItem, inBlock = false) =>
+    item.is_group ? (
+      <GroupRow
+        key={item.id}
+        group={item}
+        items={childrenOf(items, item.id)}
+        onToggleGroup={() => toggleGroup(item)}
+        onToggle={(child) => togglePrepItem(child)}
+        onEdit={setEditing}
+        onAdd={(text) => {
+          const n = addPrepItems(list.id, text, item.id)
+          setAnnounce(n === 0 ? `Déjà dans ${item.label}` : `${n} élément${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} dans ${item.label}`)
+        }}
+      />
+    ) : (
+      <ItemRow key={item.id} item={item} hidePriority={inBlock} onToggle={() => togglePrepItem(item)} onEdit={() => setEditing(item)} />
+    )
 
   return (
     <div className="flex flex-col">
@@ -127,25 +148,13 @@ export function PrepTab({ trip, data }: { trip: Trip; data: TripsData }) {
         }}
       />
       {reuse ? <div className="flex flex-col px-5 py-3">{reuse}</div> : null}
+      {urgent.length > 0 ? (
+        <UrgentBlock title="Urgent" count={urgent.length}>
+          {urgent.map((item) => row(item, true))}
+        </UrgentBlock>
+      ) : null}
       <ul aria-label="Checklist de préparation">
-        {sorted.map((item) =>
-          item.is_group ? (
-            <GroupRow
-              key={item.id}
-              group={item}
-              items={childrenOf(items, item.id)}
-              onToggleGroup={() => toggleGroup(item)}
-              onToggle={(child) => togglePrepItem(child)}
-              onEdit={setEditing}
-              onAdd={(text) => {
-                const n = addPrepItems(list.id, text, item.id)
-                setAnnounce(n === 0 ? `Déjà dans ${item.label}` : `${n} élément${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} dans ${item.label}`)
-              }}
-            />
-          ) : (
-            <ItemRow key={item.id} item={item} onToggle={() => togglePrepItem(item)} onEdit={() => setEditing(item)} />
-          ),
-        )}
+        {sorted.map((item) => row(item))}
       </ul>
       <p role="status" aria-live="polite" className="sr-only">
         {announce}
@@ -174,12 +183,13 @@ function PrepItemForm({ item, childCount, onDone }: { item: PrepItem; childCount
   const [quantity, setQuantity] = useState(item.quantity ?? '')
   const [note, setNote] = useState(item.note ?? '')
   const [sub, setSub] = useState<SubListChoice>({ on: item.is_group, text: '', keep: true })
+  const [priority, setPriority] = useState(asPriority(item.priority))
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!label.trim()) return
     const n = updatePrepItem(
       item,
-      { label: label.trim(), quantity: sub.on ? null : quantity.trim() || null, note: note.trim() || null },
+      { label: label.trim(), quantity: sub.on ? null : quantity.trim() || null, note: note.trim() || null, priority },
       item.parent_id ? undefined : sub,
     )
     onDone(n > 0 ? `${n} élément${n > 1 ? 's' : ''} dans ${label.trim()}` : undefined)
@@ -195,6 +205,7 @@ function PrepItemForm({ item, childCount, onDone }: { item: PrepItem; childCount
           <Field label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
       )}
+      <PriorityPicker value={priority} onChange={setPriority} />
       <SubListFields label={label} childCount={childCount} canBeGroup={!item.parent_id} value={sub} onChange={setSub} />
       <div className="flex flex-col gap-2">
         <Button type="submit">

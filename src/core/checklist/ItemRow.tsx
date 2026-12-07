@@ -4,23 +4,31 @@ import { cn } from '@/core/lib/cn'
 import { Avatar } from '@/core/ui/Avatar'
 import type { Tables } from '@/core/db/database.types'
 import { formatQuantity } from './parse'
+import { PriorityPill } from './PriorityControls'
 
 /**
  * Une ligne de checklist (Courses, préparation de voyage) de 52 px : case de 48 px, libellé et note,
  * quantité et avatar de qui l'a ajouté (ou « En attente »). Cochée, elle dit qui l'a prise (« par toi »)
- * et le mot se barre d'un trait qui court.
+ * et le mot se barre d'un trait qui court. Important et Urgent portent leur étiquette (lot 19), sauf
+ * dans le bloc des urgents où le bloc le dit déjà.
  */
 export function ItemRow({
   item,
   pending = false,
   onToggle,
   onEdit,
+  context,
+  hidePriority = false,
 }: {
   item: Tables<'checklist_item'>
   /** Une écriture attend le réseau : « En attente » à la place des initiales. */
   pending?: boolean
   onToggle: () => void
   onEdit: () => void
+  /** Sous le libellé, avant la note : le rayon d'un article montré dans le bloc des urgents. */
+  context?: string | null
+  /** Dans le bloc des urgents, l'étiquette serait redite. */
+  hidePriority?: boolean
 }) {
   const { me, memberById } = useHousehold()
   const author = memberById(item.created_by)
@@ -63,10 +71,11 @@ export function ItemRow({
         >
           {item.label}
         </span>
-        {item.note ? <span className="text-sm text-ink-3">{item.note}</span> : null}
+        {context || item.note ? <span className="text-sm text-ink-3">{[context, item.note].filter(Boolean).join(' · ')}</span> : null}
       </button>
       <div className="flex items-center gap-2.5">
         {checkedBy ? <span className="text-xs text-ink-3">{checkedBy}</span> : null}
+        {!item.checked && !hidePriority ? <PriorityPill priority={item.priority} /> : null}
         {quantity ? <span className="font-mono text-[13px] text-ink-2 tabular-nums">{quantity}</span> : null}
         {pending ? (
           <span className="font-mono text-[12.5px] font-semibold tracking-[0.06em] text-warn uppercase">En attente</span>

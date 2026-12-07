@@ -4,6 +4,7 @@ import { useClient } from '@/core/client'
 import { parseQuickAdd } from '@/core/checklist/parse'
 import { childrenOf, syncGroups, withChildren } from '@/core/checklist/tree'
 import { useHousehold } from '@/core/household/useHousehold'
+import { asPriority, splitPriority } from '@/core/checklist/priority'
 import { uuidv7 } from '@/core/lib/uuid'
 import { isSettled, useLiveQuery } from '@/core/sync/useSync'
 import { useOptimisticWrites } from '@/core/sync/useOptimisticWrites'
@@ -43,9 +44,14 @@ export function TripsProvider({ children }: { children: ReactNode }) {
       label: i.label,
       quantity: i.quantity,
       note: i.note,
+      priority: i.priority,
       sort_order: i.sort_order,
     })
-    const blank = (listId: string, parentId: string | null, fields: Pick<PrepItem, 'label' | 'quantity' | 'note' | 'sort_order'>): PrepItem => ({
+    const blank = (
+      listId: string,
+      parentId: string | null,
+      fields: Pick<PrepItem, 'label' | 'quantity' | 'note' | 'sort_order'> & Partial<Pick<PrepItem, 'priority'>>,
+    ): PrepItem => ({
       id: uuidv7(),
       household_id: household.id,
       checklist_id: listId,
@@ -56,6 +62,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
       checked: false,
       checked_by: null,
       checked_at: null,
+      priority: 0,
       ...fields,
       ...stamps(myId),
     })
@@ -66,7 +73,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
       let order = nextSortOrder(siblings)
       return parseQuickAdd(input)
         .filter((e) => !known.has(e.label.trim().toLowerCase()))
-        .map((e) => blank(listId, parentId, { label: e.label, quantity: e.quantity, note: null, sort_order: order++ }))
+        .map((e) => blank(listId, parentId, { label: e.label, quantity: e.quantity, note: null, priority: e.priority, sort_order: order++ }))
     }
     const checks = (checked: boolean): Partial<PrepItem> => ({
       checked,
@@ -101,7 +108,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
         write(
           (d) => ({ ...d, trips: [...d.trips, trip] }),
           () => writes.insert(client, 'trip', { id: trip.id, household_id: household.id, ...fields }),
-          'Le voyage n’a pas été créé. Réessaie.',
+          'Le projet n’a pas été créé. Réessaie.',
         )
         return trip.id
       },
@@ -110,7 +117,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
         write(
           (d) => ({ ...d, trips: replace(d.trips, trip.id, patch as Partial<Trip>) }),
           () => writes.update(client, 'trip', trip.id, patch),
-          'Le voyage n’a pas été modifié. Réessaie.',
+          'Le projet n’a pas été modifié. Réessaie.',
         )
       },
 
@@ -118,11 +125,14 @@ export function TripsProvider({ children }: { children: ReactNode }) {
         write(
           (d) => ({ ...d, trips: without(d.trips, trip.id) }),
           () => writes.update(client, 'trip', trip.id, { deleted_at: now() }),
-          'Le voyage n’a pas été supprimé. Réessaie.',
+          'Le projet n’a pas été supprimé. Réessaie.',
         )
       },
 
-      addIdea(tripId, title) {
+      addIdea(tripId, input) {
+        // « Onsen !! » : l'idée arrive en Urgent, comme dans les Courses (lot 19).
+        const { text, priority } = splitPriority(input.trim())
+        const title = text.trim() || input.trim()
         const ideas = current()?.ideas.filter((i) => i.trip_id === tripId) ?? []
         const idea: TripIdea = {
           id: uuidv7(),
@@ -133,6 +143,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
           note: null,
           done: false,
           planned_date: null,
+          priority,
           sort_order: nextSortOrder(ideas),
           ...stamps(myId),
         }
@@ -144,13 +155,16 @@ export function TripsProvider({ children }: { children: ReactNode }) {
               household_id: household.id,
               trip_id: tripId,
               title,
+              priority,
               sort_order: idea.sort_order,
             }),
           'L’idée n’a pas été ajoutée. Réessaie.',
         )
       },
 
-      updateIdea(idea, patch) {
+      updateIdea(idea, input) {
+        // Faite, l'idée redevient Normale.
+        const patch = input.done ? { ...input, priority: 0 } : input
         write(
           (d) => ({ ...d, ideas: replace(d.ideas, idea.id, patch as Partial<TripIdea>) }),
           () => writes.update(client, 'trip_activity', idea.id, patch),
@@ -260,10 +274,11 @@ export function TripsProvider({ children }: { children: ReactNode }) {
         const targets = kids.length > 0 ? kids.filter((k) => k.checked !== checked) : [item]
         if (targets.length === 0) return []
         const ids = new Set(targets.map((t) => t.id))
-        const patch = checks(checked)
+        // Coché, l'élément redevient Normal (lot 19) ; « Annuler » lui rend son importance.
+        const patch = checked ? { ...checks(true), priority: 0 } : checks(false)
         write(
           (d) => ({ ...d, prepItems: syncGroups(d.prepItems.map((i) => (ids.has(i.id) ? { ...i, ...patch } : i))) }),
-          () => writes.updateMany(client, 'checklist_item', [...ids], { checked }),
+          () => writes.updateMany(client, 'checklist_item', [...ids], checked ? { checked, priority: 0 } : { checked }),
           `« ${item.label} » n’a pas été ${checked ? 'coché' : 'décoché'}. Réessaie.`,
         )
         return targets
@@ -280,11 +295,16 @@ export function TripsProvider({ children }: { children: ReactNode }) {
               prepItems: syncGroups(
                 d.prepItems.map((i) => {
                   const p = byId.get(i.id)
-                  return p ? { ...i, checked: p.checked, checked_by: p.checked_by, checked_at: p.checked_at } : i
+                  return p ? { ...i, checked: p.checked, checked_by: p.checked_by, checked_at: p.checked_at, priority: asPriority(p.priority) } : i
                 }),
               ),
             }),
-            () => writes.updateMany(client, 'checklist_item', [...byId.keys()], { checked }),
+            async () => {
+              // Une écriture par importance : chacun retrouve la sienne.
+              const byPriority = new Map<number, string[]>()
+              for (const r of rows) byPriority.set(asPriority(r.priority), [...(byPriority.get(asPriority(r.priority)) ?? []), r.id])
+              for (const [priority, ids] of byPriority) await writes.updateMany(client, 'checklist_item', ids, { checked, priority })
+            },
             'Le geste n’a pas été annulé. Réessaie.',
           )
         }

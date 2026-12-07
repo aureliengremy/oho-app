@@ -23,9 +23,9 @@ describe('« Il y a un an » sur l’accueil', () => {
     const router = await home(tripRows, '2027-11-08T19:00:00')
     const card = await screen.findByRole('region', { name: 'Il y a un an' })
     expect(card).toHaveTextContent('Lisbonne & Porto')
-    expect(card).toHaveTextContent('Vous étiez en voyage · jour 3 sur 11')
-    await userEvent.click(within(card).getByRole('link', { name: /Revoir le voyage/ }))
-    expect(router.state.location.pathname).toBe('/voyages/trip-lisbonne')
+    expect(card).toHaveTextContent('Jour 3 sur 11')
+    await userEvent.click(within(card).getByRole('link', { name: /Revoir le projet/ }))
+    expect(router.state.location.pathname).toBe('/projets/trip-lisbonne')
     expect(await screen.findByText(/Il y a un an jour pour jour/)).toBeInTheDocument()
   })
 

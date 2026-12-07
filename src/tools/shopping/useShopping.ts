@@ -9,6 +9,8 @@ export interface AddResult {
   added: string[]
   restored: string[]
   skipped: string[]
+  /** Déjà sur la liste, passés en Important ou Urgent (« lait !! »). */
+  raised: string[]
   /** Identifiants des articles créés, pour « Annuler ». */
   addedIds: string[]
   /** Identifiants des articles ressortis du panier, que « Annuler » y remet. */
@@ -40,7 +42,7 @@ export interface ShoppingValue {
   /** Modifie un article et, avec `sub`, allume ou éteint sa sous-liste. Renvoie le nombre d'éléments ajoutés dedans. */
   updateItem: (
     item: Item,
-    patch: Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note' | 'category_id'>,
+    patch: Pick<TablesUpdate<'checklist_item'>, 'label' | 'quantity' | 'note' | 'category_id' | 'priority'>,
     sub?: SubListChoice,
   ) => number
   removeItem: (item: Item) => void

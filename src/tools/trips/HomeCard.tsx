@@ -20,15 +20,15 @@ export default function TripsHomeCard() {
   const hint = countdown(trip, today)
 
   return (
-    <section aria-labelledby="prochain-voyage" className="flex flex-col gap-2">
+    <section aria-labelledby="prochain-projet" className="flex flex-col gap-2">
       <div className="flex min-h-11 items-center gap-2.5">
-        <h2 id="prochain-voyage" className="font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-2">
-          {trip.status === 'ongoing' ? 'Voyage en cours' : 'Prochain voyage'}
+        <h2 id="prochain-projet" className="font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-2">
+          {trip.status === 'ongoing' ? 'Projet en cours' : 'Prochain projet'}
         </h2>
         <span className="h-px flex-1 bg-rule" aria-hidden="true" />
       </div>
       <Link
-        to={`/voyages/${trip.id}`}
+        to={`/projets/${trip.id}`}
         className="flex flex-col gap-3 rounded-lg bg-surface-2 p-4 hover:bg-card focus-visible:outline-2 focus-visible:outline-accent"
       >
         <span className="flex items-center gap-3">

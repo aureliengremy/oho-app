@@ -26,7 +26,7 @@ export default defineConfig({
         id: '/',
         name: 'OhO',
         short_name: 'OhO',
-        description: 'Nos outils, à deux : courses, voyages, films et dépenses partagées.',
+        description: 'Nos outils, à deux : courses, projets, films et dépenses partagées.',
         lang: 'fr',
         dir: 'ltr',
         start_url: '/',
@@ -48,14 +48,14 @@ export default defineConfig({
         shortcuts: [
           { name: 'Courses', url: '/courses', icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'Agenda', url: '/agenda', icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }] },
-          { name: 'Voyages', url: '/voyages', icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Projets', url: '/projets', icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'À regarder', url: '/a-regarder', icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'Dépenses', url: '/depenses', icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }] },
         ],
         // Générées par `npm run screenshots` sur les données du seed.
         screenshots: [
           { src: 'screenshots/courses.png', sizes: '1082x2202', type: 'image/png', form_factor: 'narrow', label: 'La liste de courses, rangée par rayon' },
-          { src: 'screenshots/voyage.png', sizes: '1082x2202', type: 'image/png', form_factor: 'narrow', label: 'Un voyage : idées, checklist, réservations et budget' },
+          { src: 'screenshots/voyage.png', sizes: '1082x2202', type: 'image/png', form_factor: 'narrow', label: 'Un projet : idées, checklist, réservations et budget' },
           { src: 'screenshots/a-regarder.png', sizes: '1082x2202', type: 'image/png', form_factor: 'narrow', label: 'Les films et séries à regarder ensemble' },
           { src: 'screenshots/depenses.png', sizes: '1082x2202', type: 'image/png', form_factor: 'narrow', label: 'Les dépenses partagées et qui doit quoi' },
         ],

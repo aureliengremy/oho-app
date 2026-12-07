@@ -4,6 +4,7 @@ import { cn } from '@/core/lib/cn'
 import { AddBar } from '@/core/ui/AddBar'
 import type { Tables } from '@/core/db/database.types'
 import { ItemRow } from './ItemRow'
+import { PriorityPill } from './PriorityControls'
 
 type Item = Tables<'checklist_item'>
 
@@ -107,6 +108,8 @@ export function GroupRow({
           ) : null}
         </button>
         <div className="flex items-center gap-1">
+          {/* Une sous-liste urgente est déjà dans le bloc des urgents : seule l'étiquette Important se montre ici. */}
+          {!group.checked && group.priority === 1 ? <PriorityPill priority={1} className="mr-1" /> : null}
           <span className="font-mono text-[13px] text-ink-2 tabular-nums" aria-label={`${done} sur ${total}`}>
             {done} / {total}
           </span>

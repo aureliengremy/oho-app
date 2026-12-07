@@ -19,7 +19,7 @@ const byLabel = (client: Client, label: string) => live(client).find((r) => r.la
 
 const openTrip = async () => {
   const client = fakeClient({ userId: 'user-a', rows: tripRows })
-  renderApp(client, '/voyages/trip-lisbonne/checklist')
+  renderApp(client, '/projets/trip-lisbonne/checklist')
   await screen.findByRole('heading', { level: 1, name: 'Lisbonne & Porto' })
   return client
 }
@@ -127,14 +127,14 @@ describe('sous-listes dans la checklist d’un voyage', () => {
 
   it('reprendre la checklist d’un autre voyage recopie les sous-listes', async () => {
     const client = fakeClient({ userId: 'user-a', rows: tripRows })
-    const router = renderApp(client, '/voyages/trip-lisbonne/checklist')
+    const router = renderApp(client, '/projets/trip-lisbonne/checklist')
     await screen.findByRole('heading', { level: 1, name: 'Lisbonne & Porto' })
     await makeValise('Pyjama, maillot')
     await waitFor(() => expect(byLabel(client, 'Maillot')).toBeDefined())
     await userEvent.click(screen.getByRole('checkbox', { name: 'Pyjama' }))
 
-    await router.navigate('/voyages/trip-japon/checklist')
-    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre celle d’un autre voyage' }))
+    await router.navigate('/projets/trip-japon/checklist')
+    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre celle d’un autre projet' }))
     const sheet = await screen.findByRole('dialog', { name: /Reprendre une checklist/ })
     // Les éléments simples comptent, pas les sous-listes : Passeports, Adaptateur, Pyjama, Maillot.
     await userEvent.click(within(sheet).getByRole('button', { name: /Lisbonne & Porto.*4 éléments/ }))

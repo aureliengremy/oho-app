@@ -17,6 +17,8 @@ export interface ToolDefinition {
   tables: readonly string[]
   /** Écran racine de l'outil, chargé à la demande. */
   load: () => Promise<{ default: ComponentType }>
+  /** Anciennes adresses de l'outil, redirigées vers `path` avec le reste du chemin. */
+  aliases?: readonly string[]
   /** Carte facultative en tête de l'accueil (ex. « Prochain voyage »), chargée à la demande. */
   homeCard?: () => Promise<{ default: ComponentType }>
 }
@@ -48,10 +50,12 @@ export const tools: readonly ToolDefinition[] = [
   },
   {
     key: 'trips',
-    label: 'Voyages',
-    path: '/voyages',
+    label: 'Projets',
+    path: '/projets',
+    // Ancienne adresse (avant le lot 19) : les liens et favoris continuent de marcher.
+    aliases: ['/voyages'],
     icon: BriefcaseBusiness,
-    // Après les quatre onglets : Voyages vit dans la grille de l'accueil (lot 15).
+    // Après les quatre onglets : Projets vit dans la grille de l'accueil (lot 15).
     defaultOrder: 5,
     tables: ['trip', 'trip_activity', 'booking', 'trip_budget_line', 'attachment', 'checklist', 'checklist_item'],
     load: () => import('./trips'),

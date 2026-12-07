@@ -455,6 +455,7 @@ export type Database = {
           label: string
           note: string | null
           parent_id: string | null
+          priority: number
           quantity: string | null
           sort_order: number
           updated_at: string
@@ -476,6 +477,7 @@ export type Database = {
           label: string
           note?: string | null
           parent_id?: string | null
+          priority?: number
           quantity?: string | null
           sort_order: number
           updated_at?: string
@@ -497,6 +499,7 @@ export type Database = {
           label?: string
           note?: string | null
           parent_id?: string | null
+          priority?: number
           quantity?: string | null
           sort_order?: number
           updated_at?: string
@@ -1577,6 +1580,7 @@ export type Database = {
           id: string
           note: string | null
           planned_date: string | null
+          priority: number
           sort_order: number
           title: string
           trip_id: string
@@ -1593,6 +1597,7 @@ export type Database = {
           id?: string
           note?: string | null
           planned_date?: string | null
+          priority?: number
           sort_order: number
           title: string
           trip_id: string
@@ -1609,6 +1614,7 @@ export type Database = {
           id?: string
           note?: string | null
           planned_date?: string | null
+          priority?: number
           sort_order?: number
           title?: string
           trip_id?: string

@@ -40,21 +40,21 @@ export function TripScreen() {
   if (isPending || isError || !data || (!trip && (writing || !settled))) {
     return (
       <>
-        <ScreenHeader title="Voyage" back="/voyages" />
+        <ScreenHeader title="Projet" back="/projets" />
         {!isError ? (
-          <Skeleton label="Chargement du voyage…" className="px-5 py-4" />
+          <Skeleton label="Chargement du projet…" className="px-5 py-4" />
         ) : (
           <div className="flex flex-col items-start gap-3 px-5 py-6">
-            <p className="text-ink-2">Le voyage ne s’est pas chargé. Vérifie la connexion puis réessaie.</p>
+            <p className="text-ink-2">Le projet ne s’est pas chargé. Vérifie la connexion puis réessaie.</p>
             <Button onClick={refetch}>Réessayer</Button>
           </div>
         )}
       </>
     )
   }
-  if (!trip) return <Navigate to="/voyages" replace />
+  if (!trip) return <Navigate to="/projets" replace />
   const current = tabs.find((t) => t.slug === tab)?.slug
-  if (!current) return <Navigate to={`/voyages/${trip.id}/idees`} replace />
+  if (!current) return <Navigate to={`/projets/${trip.id}/idees`} replace />
   return <TripView trip={trip} data={data} tab={current} />
 }
 
@@ -71,14 +71,14 @@ function TripView({ trip, data, tab }: { trip: Trip; data: TripsData; tab: TabSl
     <div className="flex flex-col pb-8">
       <ScreenHeader
         title=""
-        back="/voyages"
+        back="/projets"
         actions={
           <>
             <LiveBadge />
             <button
               type="button"
               onClick={() => setEditing(true)}
-              aria-label="Modifier le voyage"
+              aria-label="Modifier le projet"
               className="flex size-11 items-center justify-center rounded-pill text-ink hover:bg-surface-2"
             >
               <Ellipsis size={22} />
@@ -109,7 +109,7 @@ function TripView({ trip, data, tab }: { trip: Trip; data: TripsData; tab: TabSl
       {suggestion ? (
         <div className="mx-5 mb-3 flex items-center gap-3 rounded-md bg-accent-tint px-4 py-2">
           <p className="flex-1 text-sm text-accent-ink">
-            {suggestion === 'ongoing' ? 'Le voyage a commencé.' : suggestion === 'done' ? 'Le voyage est fini.' : 'Les dates sont posées.'}{' '}
+            {suggestion === 'ongoing' ? 'Le projet a commencé.' : suggestion === 'done' ? 'Le projet est fini.' : 'Les dates sont posées.'}{' '}
             Passer en « {statusLabel[suggestion]} » ?
           </p>
           <button
@@ -131,11 +131,11 @@ function TripView({ trip, data, tab }: { trip: Trip; data: TripsData; tab: TabSl
         </div>
       ) : null}
 
-      <nav aria-label="Sections du voyage" className="flex overflow-x-auto border-b border-rule px-3">
+      <nav aria-label="Sections du projet" className="flex overflow-x-auto border-b border-rule px-3">
         {tabs.map((t) => (
           <Link
             key={t.slug}
-            to={`/voyages/${trip.id}/${t.slug}`}
+            to={`/projets/${trip.id}/${t.slug}`}
             replace
             aria-current={t.slug === tab ? 'page' : undefined}
             className={cn(
@@ -162,7 +162,7 @@ function TripView({ trip, data, tab }: { trip: Trip; data: TripsData; tab: TabSl
         onSaved={() => setEditing(false)}
         onRemoved={() => {
           setEditing(false)
-          navigate('/voyages', { replace: true })
+          navigate('/projets', { replace: true })
         }}
       />
     </div>

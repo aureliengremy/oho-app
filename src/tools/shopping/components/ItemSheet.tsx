@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import { asPriority } from '@/core/checklist/priority'
+import { PriorityPicker } from '@/core/checklist/PriorityControls'
 import { useHousehold } from '@/core/household/useHousehold'
 import { relativeTime } from '@/core/lib/time'
 import { Button } from '@/core/ui/Button'
@@ -8,7 +10,7 @@ import { SubListFields, type SubListChoice } from '@/core/checklist/SubListField
 import type { Category, Item } from '../model'
 import { useShopping } from '../useShopping'
 
-/** Modifier un article : libellé, quantité, note, rayon, sous-liste ; ou le supprimer. */
+/** Modifier un article : libellé, quantité, note, rayon, importance, sous-liste ; ou le supprimer. */
 export function ItemSheet({
   item,
   childCount = 0,
@@ -45,11 +47,13 @@ function ItemForm({
   onRemoved?: (item: Item) => void
 }) {
   const { updateItem, removeItem } = useShopping()
-  const { memberById } = useHousehold()
+  const { me, members, memberById } = useHousehold()
   const [label, setLabel] = useState(item.label)
   const [quantity, setQuantity] = useState(item.quantity ?? '')
   const [note, setNote] = useState(item.note ?? '')
   const [categoryId, setCategoryId] = useState(item.category_id ?? '')
+  const [priority, setPriority] = useState(asPriority(item.priority))
+  const other = members.find((m) => m.profile.id !== me?.profile.id)?.profile.display_name
   const [sub, setSub] = useState<SubListChoice>({ on: item.is_group, text: '', keep: true })
   const author = memberById(item.created_by)
 
@@ -64,6 +68,7 @@ function ItemForm({
         quantity: sub.on ? null : quantity.trim() || null,
         note: note.trim() || null,
         category_id: categoryId || null,
+        priority,
       },
       item.parent_id ? undefined : sub,
     )
@@ -95,6 +100,11 @@ function ItemForm({
         </div>
       </div>
       <Field label="Note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="bien mûrs, marque…" />
+      <PriorityPicker
+        value={priority}
+        onChange={setPriority}
+        urgentHint={other ? `Monte tout en haut de la liste et prévient ${other}.` : undefined}
+      />
       <SubListFields label={label} childCount={childCount} canBeGroup={!item.parent_id} value={sub} onChange={setSub} />
       {author ? (
         <p className="text-sm text-ink-3">

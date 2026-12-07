@@ -33,7 +33,7 @@ export function MilestoneCard() {
       </h2>
       <div className="flex flex-wrap gap-2">
         {trips ? (
-          <Link to="/voyages?statut=done" className="inline-flex min-h-11 items-center rounded-pill bg-accent-ink px-4 text-sm font-semibold text-surface">
+          <Link to="/projets?statut=done" className="inline-flex min-h-11 items-center rounded-pill bg-accent-ink px-4 text-sm font-semibold text-surface">
             Revoir nos souvenirs
           </Link>
         ) : null}
