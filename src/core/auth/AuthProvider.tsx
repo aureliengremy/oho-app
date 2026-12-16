@@ -3,29 +3,43 @@ import type { Session } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
 import { useClient } from '../client'
 import { clearLocalData } from '../sync/localData'
+import { forgetStoredSession, readStoredSession } from './storedSession'
 import { AuthContext, authErrorMessage, passwordErrorMessage, passwordPath, type AuthStatus, type AuthValue } from './useAuth'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const client = useClient()
   const queryClient = useQueryClient()
-  const [session, setSession] = useState<Session | null>(null)
-  const [status, setStatus] = useState<AuthStatus>('loading')
+  // La session de l'appareil, si elle existe, ouvre l'app tout de suite (voir readStoredSession).
+  const [session, setSession] = useState<Session | null>(() => readStoredSession(client))
+  const [status, setStatus] = useState<AuthStatus>(() => (readStoredSession(client) ? 'signedIn' : 'loading'))
   const [recovering, setRecovering] = useState(false)
 
   useEffect(() => {
     let active = true
     // La session persistée (localStorage) est relue au démarrage : pas de reconnexion à la réouverture.
-    client.auth.getSession().then(({ data }) => {
+    // Pas de session alors que l'appareil en garde une : le jeton n'a pas pu être renouvelé faute de
+    // réseau. supabase-js efface la session (et prévient par SIGNED_OUT) quand le serveur la refuse
+    // vraiment ; d'ici là, on reste connecté sur le cache, et le renouvellement reprendra tout seul.
+    const apply = (next: Session | null) => {
       if (!active) return
-      setSession(data.session)
-      setStatus(data.session ? 'signedIn' : 'signedOut')
-    })
+      if (!next && readStoredSession(client)) return
+      setSession(next)
+      setStatus(next ? 'signedIn' : 'signedOut')
+    }
+    client.auth
+      .getSession()
+      .then(({ data }) => apply(data.session))
+      .catch(() => apply(null))
     const { data } = client.auth.onAuthStateChange((event, next) => {
       // Ouverture du lien « nouveau mot de passe » : vrai même si Supabase a redirigé vers l'accueil.
       if (event === 'PASSWORD_RECOVERY') setRecovering(true)
-      if (event === 'SIGNED_OUT') setRecovering(false)
-      setSession(next)
-      setStatus(next ? 'signedIn' : 'signedOut')
+      if (event === 'SIGNED_OUT') {
+        setRecovering(false)
+        setSession(null)
+        setStatus('signedOut')
+        return
+      }
+      apply(next)
     })
     return () => {
       active = false
@@ -66,7 +80,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: null }
       },
       async signOut() {
-        await client.auth.signOut()
+        const { error } = await client.auth.signOut().catch((e: unknown) => ({ error: e }))
+        if (error && readStoredSession(client)) {
+          forgetStoredSession(client)
+          setRecovering(false)
+          setSession(null)
+          setStatus('signedOut')
+        }
         // Rien du compte ne reste sur l'appareil : cache des lectures et écritures en attente.
         queryClient.clear()
         clearLocalData()

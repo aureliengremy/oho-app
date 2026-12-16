@@ -57,7 +57,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   // Canal Realtime. `generation` le recrée après une coupure.
   useEffect(() => {
-    const tables = [...CORE_TABLES, ...tools.flatMap((t) => t.tables)]
+    // Une table partagée par deux outils (checklist, checklist_item) n'est écoutée qu'une fois.
+    const tables = [...new Set([...CORE_TABLES, ...tools.flatMap((t) => t.tables)])]
     let channel = client.channel(`oho:${household.id}:${generation}`)
     for (const table of tables) {
       const filter = table === 'household' ? `id=eq.${household.id}` : `household_id=eq.${household.id}`

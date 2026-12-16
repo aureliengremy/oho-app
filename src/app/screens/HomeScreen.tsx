@@ -15,8 +15,14 @@ import { Toast } from '@/core/ui/Toast'
 import { useLongPress } from '@/core/ui/useLongPress'
 import { activeTools, tools } from '@/tools/registry'
 
-// Les cartes d'accueil des outils (« Prochain projet »…), chargées à la demande une fois pour toutes.
-const homeCards = tools.flatMap((t) => (t.homeCard ? [{ key: t.key, Card: lazy(t.homeCard) }] : []))
+// Les cartes d'accueil des outils (« Prochain projet »…). Leur code part dès le démarrage, en même
+// temps que l'espace, au lieu d'attendre l'affichage de l'accueil pour commencer à se charger.
+const homeCards = tools.flatMap((t) => {
+  if (!t.homeCard) return []
+  const loading = t.homeCard()
+  loading.catch(() => {}) // L'erreur éventuelle s'affiche au rendu de la carte, pas en console.
+  return [{ key: t.key, Card: lazy(() => loading) }]
+})
 
 /** Titre de section fileté : étiquette, compteur facultatif, filet jusqu'au lien. */
 function SectionTitle({ children, count, action }: { children: string; count?: number; action?: ReactNode }) {
