@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import { useQuery, type QueryKey, type UseQueryOptions } from '@tanstack/react-query'
+import { useQuery, type Query, type QueryKey, type UseQueryOptions } from '@tanstack/react-query'
 import type { OutboxOp } from './outbox'
 
 /** État du canal temps réel : abonné, en cours de (re)connexion, ou tombé (repli en polling). */
@@ -48,7 +48,7 @@ export function useSync(): SyncValue {
 /**
  * useQuery qui reste à jour tout seul : rechargé quand une des `tables` change (Realtime), au retour
  * au premier plan et au retour du réseau, et toutes les 30 s quand le temps réel ne répond pas.
- * Relue aussi à chaque ouverture d'un écran qui l'utilise.
+ * Relue à l'ouverture d'un écran si elle vient du cache de l'appareil ou date de plus de 30 s.
  * C'est le hook que chaque outil utilise pour ses lectures.
  */
 export function useLiveQuery<TData, TKey extends QueryKey>(
@@ -62,17 +62,36 @@ export function useLiveQuery<TData, TKey extends QueryKey>(
     refetchInterval: pollInterval(realtime, online),
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
-    // Toujours relire à l'ouverture : le cache de l'appareil peut être restauré d'avant une écriture
-    // (voir `isSettled`). Les données du cache s'affichent pendant ce temps.
-    refetchOnMount: 'always',
+    refetchOnMount: refetchOnOpen,
   })
+}
+
+/** Moment où l'app a été ouverte : ce qui a été lu avant vient du cache gardé sur l'appareil. */
+const OPENED_AT = Date.now()
+
+/**
+ * Relecture à l'ouverture d'un écran. Le cache de l'appareil peut dater d'avant une écriture (voir
+ * `isSettled`) : il est toujours relu, et affiché pendant ce temps. Ce qui a déjà été lu depuis
+ * l'ouverture de l'app est tenu à jour par le temps réel : relu seulement s'il date de plus de 30 s
+ * (`staleTime`), au lieu de repartir au serveur à chaque passage d'un onglet à l'autre.
+ */
+export function refetchOnOpen(query: Pick<Query, 'state'>): boolean | 'always' {
+  return query.state.dataUpdatedAt < OPENED_AT ? 'always' : true
 }
 
 /**
  * Vrai quand la requête a été relue depuis l'ouverture de l'écran, ou ne peut pas l'être (hors
- * ligne, erreur). Avant cela, les données viennent peut-être du cache de l'appareil : un voyage
+ * ligne, erreur), ou a été lue depuis l'ouverture de l'app et n'a pas changé depuis. Avant cela, les données viennent peut-être du cache de l'appareil : un voyage
  * créé depuis, ou ouvert par un lien, y manque encore. Un écran ne conclut « introuvable » qu'après.
  */
-export function isSettled(query: { isFetchedAfterMount: boolean; fetchStatus: string; isError: boolean }) {
-  return query.isFetchedAfterMount || query.fetchStatus === 'paused' || query.isError
+export function isSettled(query: {
+  isFetchedAfterMount: boolean
+  fetchStatus: string
+  isError: boolean
+  isStale: boolean
+  dataUpdatedAt: number
+}) {
+  // Lue depuis l'ouverture de l'app et toujours fraîche : pas relue en entrant sur l'écran, et sûre.
+  const freshThisSession = query.dataUpdatedAt >= OPENED_AT && !query.isStale && query.fetchStatus === 'idle'
+  return query.isFetchedAfterMount || freshThisSession || query.fetchStatus === 'paused' || query.isError
 }

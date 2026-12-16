@@ -11,14 +11,27 @@ const release = process.env.GITHUB_SHA?.slice(0, 7) ?? 'dev'
 export default defineConfig({
   define: { __APP_RELEASE__: JSON.stringify(release), __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()) },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  build: {
+    // Le fichier des bibliothèques pèse ~190 Ko compressé, gardé en cache d'une version à l'autre.
+    chunkSizeWarningLimit: 700,
+    rolldownOptions: {
+      output: {
+        // Les bibliothèques (React, Supabase, routeur…) dans un seul fichier, à part du code de l'app :
+        // une mise à jour d'OhO ne fait retélécharger au téléphone que le code qui a changé, et le
+        // démarrage charge quelques gros fichiers au lieu d'une trentaine de petits.
+        codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] },
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      // Coquille de l'app en cache ; les données hors ligne (outbox) arrivent au lot 5.
+      // Coquille de l'app en cache ; les données hors ligne (outbox) arrivent au lot 5. Les grandes
+      // icônes du manifeste (pwa-*.png) n'y sont pas : le téléphone les garde déjà à l'installation.
       // push-sw.js ajoute la réception des notifications (lot 10).
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['screenshots/**'], navigateFallback: '/index.html', importScripts: ['push-sw.js'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['screenshots/**', 'pwa-*.png'], navigateFallback: '/index.html', importScripts: ['push-sw.js'] },
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       // Manifeste complet pour l'installation et l'APK (lot 9, voir docs/LOT-09.md). `id` ne doit
       // plus changer : Android s'en sert pour reconnaître l'app installée.
