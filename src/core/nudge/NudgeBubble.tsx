@@ -38,10 +38,10 @@ export function NudgeBubble({ nudge, onSeen, onReply }: { nudge: Nudge; onSeen: 
             {sign.emoji}
           </span>{' '}
           {sign.said(name, nudge.big)}
-          {nudge.crossed ? <span className="font-normal"> · en même temps que toi 💞</span> : null}
         </b>
-        <time dateTime={nudge.created_at} className="font-mono text-xs opacity-80">
+        <time dateTime={nudge.created_at} className="font-mono text-xs">
           {clockTime(nudge.created_at)}
+          {nudge.crossed ? ' · en même temps 💞' : ''}
         </time>
       </p>
       <button type="button" onClick={onReply} className="min-h-11 flex-none rounded-md px-2 font-semibold hover:bg-surface/40">

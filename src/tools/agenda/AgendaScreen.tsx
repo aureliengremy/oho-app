@@ -275,7 +275,7 @@ function Countdown({ event, zone, today, onOpen }: { event: AgendaEvent; zone: s
         {days === 0 ? (
           <span className="font-display text-2xl leading-none font-semibold">C’est aujourd’hui !</span>
         ) : (
-          <span className="font-display text-4xl leading-none font-semibold tabular-nums" aria-label={`Dans ${days} jour${days > 1 ? 's' : ''}`}>
+          <span className="flex-none font-display text-4xl leading-none font-semibold whitespace-nowrap tabular-nums" aria-label={`Dans ${days} jour${days > 1 ? 's' : ''}`}>
             <span className="mr-0.5 font-mono text-sm font-semibold">J-</span>
             {days}
           </span>
@@ -395,7 +395,7 @@ function MonthView({
                       aria-current={day === today ? 'date' : undefined}
                       className={cn(
                         'relative flex min-h-14 w-full flex-col items-center justify-start gap-1 rounded-md pt-1 text-sm tabular-nums',
-                        inMonth ? 'text-ink' : 'text-ink-4',
+                        inMonth ? 'text-ink' : 'text-ink-3',
                         day === selected && 'outline-2 -outline-offset-2 outline-accent-ink',
                       )}
                     >
