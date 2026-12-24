@@ -154,3 +154,29 @@ export function gridRange(month: string): { from: string; to: string } {
 }
 
 export const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const
+
+/** « dans 5 min », « dans 59 min », « dans 2 h », « dans 2 h 15 » : jusqu'au début d'un événement. */
+export function soonLabel(start: string, now: Date = new Date()): string {
+  const minutes = Math.max(1, Math.round((Date.parse(start) - now.getTime()) / 60_000))
+  if (minutes < 60) return `dans ${minutes} min`
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return m === 0 ? `dans ${h} h` : `dans ${h} h ${String(m).padStart(2, '0')}`
+}
+
+/** L'heure d'un instant dans le fuseau : « 17 h 31 ». */
+export function clockIn(instant: Date, zone: string): string {
+  return new Intl.DateTimeFormat('fr-CA', { timeZone: zone, hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })
+    .format(instant)
+    .replace(/\s+/g, ' ')
+}
+
+/** Nombre de jours civils de `from` à `to` (AAAA-MM-JJ). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((toUtc(to) - toUtc(from)) / DAY_MS)
+}
+
+/** Premier jour d'un événement dans le fuseau. */
+export function firstDay(event: AgendaEvent, zone: string): string {
+  return event.allDay ? event.start : dayOf(event.start, zone)
+}

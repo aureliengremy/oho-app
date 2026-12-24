@@ -69,6 +69,35 @@ describe('agenda', () => {
     expect(client.functions.invoke).toHaveBeenCalledWith('agenda', { body: { from: '2026-10-26', to: '2026-12-25', fresh: false } })
   })
 
+  it('colore par catégorie, montre qui, la ligne « maintenant » et le compte à rebours', async () => {
+    const client = fakeClient({ userId: 'user-a', rows })
+    client.functions.handlers.agenda = async () => ({
+      events: [
+        { id: 'cafe', title: 'Café', allDay: false, start: '2026-10-26T14:00:00Z', end: '2026-10-26T15:00:00Z', location: null, description: null },
+        { id: 'yoga', title: 'Yoga Auriane', allDay: false, start: '2026-10-26T16:45:00Z', end: '2026-10-26T17:45:00Z', location: null, description: null },
+        { id: 'vol', title: 'Vol pour Lisbonne', allDay: true, start: '2026-11-05', end: '2026-11-06', location: null, description: null },
+      ],
+      zone: 'America/Toronto',
+      fetched_at: '2026-10-26T15:58:00Z',
+    })
+    renderApp(client, '/agenda')
+    const today = await screen.findByRole('region', { name: 'Aujourd’hui' })
+    // Le café est passé, la ligne « maintenant » suit, puis le yoga dans 45 minutes.
+    const items = within(today).getAllByRole('listitem')
+    expect(items.map((li) => li.getAttribute('aria-label') ?? li.textContent)).toEqual([expect.stringContaining('Café'), 'Il est 12 h 00', expect.stringContaining('Yoga')])
+    expect(within(items[2]).getByText('dans 45 min')).toBeInTheDocument()
+    // « Yoga Auriane » : le prénom devient l'avatar d'Auriane.
+    expect(within(items[2]).getByText('Yoga')).toBeInTheDocument()
+    expect(within(items[2]).getByTitle('Auriane')).toBeInTheDocument()
+    // Le voyage a sa carte J-10 en tête.
+    expect(screen.getByRole('button', { name: /Dans 10 jours.*Vol pour Lisbonne/ })).toBeInTheDocument()
+    await userEvent.click(within(items[2]).getByRole('button'))
+    const sheet = screen.getByRole('dialog', { name: 'Yoga' })
+    expect(sheet).toHaveTextContent('Sport')
+    expect(sheet).toHaveTextContent('Pour : Auriane')
+    expect(sheet).toHaveTextContent('devinée d’après « yoga »')
+  })
+
   it('affiche le mois, les jours chargés et les événements du jour choisi', async () => {
     const client = withAgenda()
     renderApp(client, '/agenda')
