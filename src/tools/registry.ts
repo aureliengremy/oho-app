@@ -11,6 +11,8 @@ export interface ToolDefinition {
   /** Chemin de la route racine de l'outil, ex. « /courses ». */
   path: string
   icon: LucideIcon
+  /** Emoji coloré de la barre du bas et des tuiles de l'accueil (lot 22). L'icône au trait reste pour les réglages. */
+  emoji: string
   /** Ordre par défaut ; l'ordre réel vient de `tool_activation.sort_order`. */
   defaultOrder: number
   /** Tables de l'outil suivies en temps réel (lot 5) : un changement recharge les écrans qui les lisent. */
@@ -33,6 +35,7 @@ export const tools: readonly ToolDefinition[] = [
     label: 'Courses',
     path: '/courses',
     icon: ShoppingCart,
+    emoji: '🛒',
     defaultOrder: 1,
     tables: ['checklist', 'checklist_item', 'shopping_category', 'catalog_item'],
     load: () => import('./shopping'),
@@ -42,6 +45,7 @@ export const tools: readonly ToolDefinition[] = [
     label: 'Agenda',
     path: '/agenda',
     icon: CalendarDays,
+    emoji: '📅',
     defaultOrder: 2,
     // Lu dans Google Agenda par la fonction « agenda » : aucune table, pas de temps réel.
     tables: [],
@@ -55,6 +59,7 @@ export const tools: readonly ToolDefinition[] = [
     // Ancienne adresse (avant le lot 19) : les liens et favoris continuent de marcher.
     aliases: ['/voyages'],
     icon: BriefcaseBusiness,
+    emoji: '🗂️',
     // Après les quatre onglets : Projets vit dans la grille de l'accueil (lot 15).
     defaultOrder: 5,
     tables: ['trip', 'trip_activity', 'booking', 'trip_budget_line', 'attachment', 'checklist', 'checklist_item'],
@@ -66,6 +71,7 @@ export const tools: readonly ToolDefinition[] = [
     label: 'À regarder',
     path: '/a-regarder',
     icon: Tv,
+    emoji: '🎬',
     defaultOrder: 3,
     tables: ['watch_item', 'watch_rating', 'watch_platform'],
     load: () => import('./watchlist'),
@@ -75,6 +81,7 @@ export const tools: readonly ToolDefinition[] = [
     label: 'Dépenses',
     path: '/depenses',
     icon: Wallet,
+    emoji: '💶',
     defaultOrder: 4,
     tables: ['expense_book', 'expense', 'expense_share', 'settlement'],
     load: () => import('./expenses'),

@@ -132,15 +132,15 @@ export function HomeScreen() {
           </p>
         ) : (
           <ul id="outils" className="grid grid-cols-2 gap-3">
-            {enabled.map(({ key, label, path, icon: Icon }) => (
+            {enabled.map(({ key, label, path, emoji }) => (
               <li key={key}>
                 <Link viewTransition
                   to={path}
                   onPointerDown={ripple}
                   className="oho-ripple flex min-h-24 flex-col justify-between gap-3 rounded-lg bg-surface-2 p-4 text-accent-ink transition-[transform,background-color] duration-150 hover:bg-card focus-visible:outline-2 focus-visible:outline-accent active:scale-[.97] active:bg-card"
                 >
-                  <span className="flex size-9 items-center justify-center rounded-md bg-accent-tint text-accent-ink">
-                    <Icon size={20} aria-hidden="true" />
+                  <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-md bg-accent-tint text-xl leading-none">
+                    {emoji}
                   </span>
                   <span className="font-semibold text-ink">{label}</span>
                 </Link>
