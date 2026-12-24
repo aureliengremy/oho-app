@@ -1,22 +1,10 @@
 import { MapPin } from 'lucide-react'
-import { useHousehold } from '@/core/household/useHousehold'
 import type { Member } from '@/core/household/queries'
 import { cn } from '@/core/lib/cn'
 import { Avatar } from '@/core/ui/Avatar'
-import { categoryStyle, lookOf } from '../categories'
+import { categoryStyle } from '../categories'
+import { useLook } from '../useLook'
 import { timeLabel, type AgendaEvent } from '../model'
-
-/** La catégorie, l'icône et qui, pour un événement : les membres de l'espace servent à reconnaître les prénoms. */
-export function useLook() {
-  const { members } = useHousehold()
-  const people = members.map((m) => ({ id: m.profile.id, name: m.profile.display_name, initials: m.profile.initials }))
-  return (event: AgendaEvent) => {
-    const look = lookOf(event.title, people)
-    // Un seul prénom : son avatar ; aucun ou les deux : c'est pour vous deux.
-    const who = look.who.length === 1 ? members.filter((m) => m.profile.id === look.who[0]) : members.slice(0, 2)
-    return { ...look, members: who }
-  }
-}
 
 /** Un ou deux avatars qui se chevauchent, comme le duo de l'accueil. */
 export function WhoAvatars({ members, className }: { members: Member[]; className?: string }) {

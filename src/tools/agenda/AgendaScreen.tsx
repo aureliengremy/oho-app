@@ -8,7 +8,8 @@ import { ConnectionBanner } from '@/core/sync/ConnectionStatus'
 import { Button } from '@/core/ui/Button'
 import { confettiShower } from '@/core/celebrate/fx'
 import { categoryStyle, type CategoryKey } from './categories'
-import { EventRow, useLook } from './components/EventRow'
+import { EventRow } from './components/EventRow'
+import { useLook } from './useLook'
 import { EventSheet } from './components/EventSheet'
 import {
   addDays,

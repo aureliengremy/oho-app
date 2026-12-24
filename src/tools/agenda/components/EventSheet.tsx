@@ -2,7 +2,8 @@ import { MapPin } from 'lucide-react'
 import { Sheet } from '@/core/ui/Sheet'
 import { categories, categoryStyle } from '../categories'
 import { whenLabel, type AgendaEvent } from '../model'
-import { useLook, WhoAvatars } from './EventRow'
+import { useLook } from '../useLook'
+import { WhoAvatars } from './EventRow'
 
 /**
  * Fiche d'un événement, en lecture : il se modifie dans Google Agenda. Elle prend la couleur de sa catégorie,
