@@ -27,7 +27,7 @@ export default function TripsHomeCard() {
         </h2>
         <span className="h-px flex-1 bg-rule" aria-hidden="true" />
       </div>
-      <Link
+      <Link viewTransition
         to={`/projets/${trip.id}`}
         className="flex flex-col gap-3 rounded-lg bg-surface-2 p-4 hover:bg-card focus-visible:outline-2 focus-visible:outline-accent"
       >

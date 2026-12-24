@@ -1,3 +1,4 @@
+import { haptic } from '../lib/haptics'
 import { Check } from 'lucide-react'
 import { useHousehold } from '@/core/household/useHousehold'
 import { cn } from '@/core/lib/cn'
@@ -42,7 +43,10 @@ export function ItemRow({
         role="checkbox"
         aria-checked={item.checked}
         aria-label={item.label}
-        onClick={onToggle}
+        onClick={() => {
+          haptic(10)
+          onToggle()
+        }}
         className="group flex size-12 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-accent"
       >
         {/* La case rebondit et la coche se trace (la clé rejoue l'animation à chaque coche). */}

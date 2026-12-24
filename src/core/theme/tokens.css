@@ -37,6 +37,19 @@
   --s2: #c9821b;
   --s3: #2a9a8a;
   --s4: #6a5acd;
+  /* Lot 21 : fête des clins d'œil, et couleurs de catégories de l'agenda (paires encre + fond). */
+  --love: #c2255c;
+  --love-tint: #fde4ec;
+  --sun: #f4b400;
+  --night: linear-gradient(180deg, rgb(8 18 40 / 0.78), rgb(20 30 70 / 0.55));
+  --c-fete: #b0306a; --c-fete-t: #fbe3ee;
+  --c-resto: #a4501a; --c-resto-t: #fae8d9;
+  --c-sante: #1f7a6b; --c-sante-t: #dbf1ec;
+  --c-voyage: #12558f; --c-voyage-t: #e2eefa;
+  --c-sport: #5a48b8; --c-sport-t: #e9e5fa;
+  --c-travail: #4d6680; --c-travail-t: #e6edf3;
+  --c-famille: #8a5600; --c-famille-t: #f7ead2;
+  --c-maison: #3d6e1f; --c-maison-t: #e5f1da;
   /* Voile derrière une feuille du bas. */
   --scrim: rgb(10 37 64 / 0.42);
 }
@@ -67,6 +80,18 @@
     --s2: #c98420;
     --s3: #21a07f;
     --s4: #8a7ae6;
+    --love: #f58fb1;
+    --love-tint: #3f1828;
+    --sun: #f4b400;
+    --night: linear-gradient(180deg, rgb(0 0 0 / 0.7), rgb(10 16 40 / 0.55));
+    --c-fete: #f29cc4; --c-fete-t: #3d1a2b;
+    --c-resto: #f0a874; --c-resto-t: #3b2414;
+    --c-sante: #6fd0bd; --c-sante-t: #11332d;
+    --c-voyage: #8cc3f2; --c-voyage-t: #133352;
+    --c-sport: #b3a8f2; --c-sport-t: #26214a;
+    --c-travail: #a9bccd; --c-travail-t: #1c2c3d;
+    --c-famille: #e2b65f; --c-famille-t: #3a3015;
+    --c-maison: #a6d77f; --c-maison-t: #1e3314;
     --scrim: rgb(0 0 0 / 0.6);
   }
 }
@@ -96,5 +121,17 @@
   --s2: #c98420;
   --s3: #21a07f;
   --s4: #8a7ae6;
+  --love: #f58fb1;
+  --love-tint: #3f1828;
+  --sun: #f4b400;
+  --night: linear-gradient(180deg, rgb(0 0 0 / 0.7), rgb(10 16 40 / 0.55));
+  --c-fete: #f29cc4; --c-fete-t: #3d1a2b;
+  --c-resto: #f0a874; --c-resto-t: #3b2414;
+  --c-sante: #6fd0bd; --c-sante-t: #11332d;
+  --c-voyage: #8cc3f2; --c-voyage-t: #133352;
+  --c-sport: #b3a8f2; --c-sport-t: #26214a;
+  --c-travail: #a9bccd; --c-travail-t: #1c2c3d;
+  --c-famille: #e2b65f; --c-famille-t: #3a3015;
+  --c-maison: #a6d77f; --c-maison-t: #1e3314;
   --scrim: rgb(0 0 0 / 0.6);
 }

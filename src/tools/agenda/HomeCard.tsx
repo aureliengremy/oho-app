@@ -28,7 +28,7 @@ export default function AgendaHomeCard() {
           Cette semaine
         </h2>
         <span className="h-px flex-1 bg-rule" aria-hidden="true" />
-        <Link to="/agenda" className="-mx-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-ink">
+        <Link viewTransition to="/agenda" className="-mx-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-ink">
           {hidden > 0 ? `Voir l’agenda (+${hidden})` : 'Voir l’agenda'}
         </Link>
       </div>

@@ -59,7 +59,7 @@ export function MemoryCard() {
         <span className="font-mono text-[11px] text-ink-3">{shortDay(memory.day)}</span>
       </div>
       <div className="relative rounded-lg bg-surface-2">
-        <Link
+        <Link viewTransition
           to={to}
           className="flex flex-col gap-3 rounded-lg p-4 pr-14 focus-visible:outline-2 focus-visible:outline-accent"
         >

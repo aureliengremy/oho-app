@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { useNavigate } from 'react-router'
+import { backWithTransition } from '../lib/transition'
 
 /** En-tête d'écran : titre serif, retour facultatif, actions à droite. Sans titre, l'écran pose le sien plus bas. */
 export function ScreenHeader({
@@ -21,7 +22,7 @@ export function ScreenHeader({
       {back ? (
         <button
           type="button"
-          onClick={() => (typeof back === 'string' ? navigate(back) : navigate(-1))}
+          onClick={() => (typeof back === 'string' ? backWithTransition(() => void navigate(back)) : backWithTransition(() => void navigate(-1)))}
           className="-ml-3 flex size-11 items-center justify-center rounded-pill text-ink hover:bg-surface-2"
           aria-label="Retour"
         >

@@ -39,12 +39,22 @@ function list(labels: string[], count: number): string {
   return count > labels.length ? `${quoted.join(', ')}…` : text
 }
 
-/** Les quatre signes du clin d'œil (lot 17). */
-const signs: Record<string, (name: string) => string> = {
-  thinking: (n) => `${n} pense à toi`,
-  good_day: (n) => `${n} te souhaite une bonne journée`,
-  coming: (n) => `${n} arrive`,
-  hug: (n) => `${n} t’envoie un câlin`,
+/** Les signes du clin d'œil (lot 17, quatre de plus au lot 21). « gros » : la version XXL. */
+const signs: Record<string, (name: string, big: boolean) => string> = {
+  thinking: (n, big) => (big ? `${n} pense très fort à toi` : `${n} pense à toi`),
+  good_day: (n, big) => (big ? `${n} te souhaite une super journée` : `${n} te souhaite une bonne journée`),
+  coming: (n, big) => (big ? `${n} arrive, et vite` : `${n} arrive`),
+  hug: (n, big) => `${n} t’envoie un ${big ? 'GROS ' : ''}câlin`,
+  kiss: (n, big) => `${n} t’envoie un ${big ? 'GROS ' : ''}bisou`,
+  miss: (n, big) => (big ? `Tu manques énormément à ${n}` : `Tu manques à ${n}`),
+  night: (n, big) => (big ? `${n} te souhaite une très douce nuit` : `${n} te souhaite une bonne nuit`),
+  courage: (n, big) => `${n} t’envoie ${big ? 'plein de ' : 'du '}courage`,
+}
+
+/** « hug:gros:croise » → le signe et ses marques. */
+export function parseSign(label: string): { sign: string; big: boolean; crossed: boolean } {
+  const [sign, ...marks] = label.split(':')
+  return { sign, big: marks.includes('gros'), crossed: marks.includes('croise') }
 }
 
 /** Les gestes entre vous deux (lot 17) : merci, clin d'œil, jour de fête, début des courses ; et l'urgent (lot 19). */
@@ -57,8 +67,10 @@ function formatGesture(d: Digest): PushMessage | null {
       return { title: 'OhO', body, url: '/activite', tag: 'oho-thanks' }
     }
     case 'nudge': {
-      const sign = signs[d.labels[d.labels.length - 1] ?? ''] ?? signs.thinking
-      return { title: 'OhO', body: `${sign(actor)}.`, url: '/', tag: 'oho-nudge' }
+      const { sign, big, crossed } = parseSign(d.labels[d.labels.length - 1] ?? '')
+      const say = signs[sign] ?? signs.thinking
+      const body = crossed ? `${say(actor, big)}. Vous avez pensé l’un à l’autre au même moment 💞` : `${say(actor, big)}.`
+      return { title: 'OhO', body, url: '/', tag: 'oho-nudge' }
     }
     case 'together':
       return { title: 'OhO', body: d.labels[0] ? `${d.labels[0]} ensemble aujourd’hui. Bonne fête à vous deux !` : 'Un jour de fête pour vous deux.', url: '/', tag: 'oho-together' }

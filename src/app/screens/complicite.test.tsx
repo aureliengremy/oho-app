@@ -37,14 +37,33 @@ describe('dire merci depuis le fil', () => {
 })
 
 describe('un clin d’œil', () => {
-  it('quatre signes depuis l’accueil, envoyé en un toucher', async () => {
+  it('huit signes en touchant l’avatar de l’autre, envoyé en un toucher', async () => {
     const { client } = await open({ ...seedRows, nudge: [] }, '/', /Aurélien/)
     await userEvent.click(screen.getByRole('button', { name: 'Clin d’œil à Auriane' }))
     const sheet = await screen.findByRole('dialog', { name: /Un clin d’œil à Auriane/ })
-    expect(within(sheet).getAllByRole('button').map((b) => b.textContent)).toEqual(expect.arrayContaining([expect.stringContaining('Je pense à toi'), expect.stringContaining('Câlin')]))
+    expect(within(sheet).getAllByRole('button').map((b) => b.textContent)).toEqual(expect.arrayContaining([expect.stringContaining('Je pense à toi'), expect.stringContaining('Câlin'), expect.stringContaining('Bisou'), expect.stringContaining('Bonne nuit')]))
     await userEvent.click(within(sheet).getByRole('button', { name: /Je pense à toi/ }))
-    expect(await screen.findByText('Clin d’œil envoyé à Auriane')).toBeInTheDocument()
-    expect(client.rows.nudge).toMatchObject([{ household_id: 'hh-1', from_user: 'user-a', to_user: 'user-b', sign: 'thinking' }])
+    expect(await screen.findByText('Pensée envoyée à Auriane')).toBeInTheDocument()
+    expect(client.rows.nudge).toMatchObject([{ household_id: 'hh-1', from_user: 'user-a', to_user: 'user-b', sign: 'thinking', big: false }])
+  })
+
+  it('garder le doigt sur un signe l’envoie en XXL', async () => {
+    const { client } = await open({ ...seedRows, nudge: [] }, '/', /Aurélien/)
+    await userEvent.click(screen.getByRole('button', { name: 'Clin d’œil à Auriane' }))
+    const sheet = await screen.findByRole('dialog', { name: /Un clin d’œil à Auriane/ })
+    const hug = within(sheet).getByRole('button', { name: /Câlin/ })
+    const user = userEvent.setup({ delay: null })
+    await user.pointer({ keys: '[MouseLeft>]', target: hug })
+    await new Promise((r) => setTimeout(r, 650))
+    await user.pointer({ keys: '[/MouseLeft]', target: hug })
+    expect(await screen.findByText('GROS câlin envoyé à Auriane')).toBeInTheDocument()
+    expect(client.rows.nudge).toMatchObject([{ sign: 'hug', big: true }])
+  })
+
+  it('le toucher sur son propre avatar ouvre les Réglages', async () => {
+    await open(seedRows, '/', /Aurélien/)
+    await userEvent.click(screen.getByRole('link', { name: 'Réglages' }))
+    expect(await screen.findByRole('heading', { name: 'Réglages' })).toBeInTheDocument()
   })
 
   it('la bulle du signe reçu aujourd’hui, effacée au toucher', async () => {

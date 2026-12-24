@@ -1092,7 +1092,9 @@ export type Database = {
       }
       nudge: {
         Row: {
+          big: boolean
           created_at: string
+          crossed: boolean
           deleted_at: string | null
           from_user: string
           household_id: string
@@ -1102,7 +1104,9 @@ export type Database = {
           to_user: string
         }
         Insert: {
+          big?: boolean
           created_at?: string
+          crossed?: boolean
           deleted_at?: string | null
           from_user?: string
           household_id: string
@@ -1112,7 +1116,9 @@ export type Database = {
           to_user: string
         }
         Update: {
+          big?: boolean
           created_at?: string
+          crossed?: boolean
           deleted_at?: string | null
           from_user?: string
           household_id?: string

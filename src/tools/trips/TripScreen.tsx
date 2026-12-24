@@ -133,7 +133,7 @@ function TripView({ trip, data, tab }: { trip: Trip; data: TripsData; tab: TabSl
 
       <nav aria-label="Sections du projet" className="flex overflow-x-auto border-b border-rule px-3">
         {tabs.map((t) => (
-          <Link
+          <Link viewTransition
             key={t.slug}
             to={`/projets/${trip.id}/${t.slug}`}
             replace

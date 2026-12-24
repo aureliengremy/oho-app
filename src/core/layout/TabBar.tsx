@@ -32,6 +32,15 @@ export function TabBar({ tools }: { tools: readonly ToolDefinition[] }) {
             <NavLink
               to={path}
               end={path === '/'}
+              onClick={(e) => {
+                // L'icône touchée fait un petit saut pendant que la pastille glisse (C11).
+                const icon = e.currentTarget.querySelector<HTMLElement>('[data-tab-icon]')
+                if (!icon || typeof icon.animate !== 'function' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+                icon.animate(
+                  [{ transform: 'none' }, { transform: 'translateY(-6px) scale(1.12)', offset: 0.4 }, { transform: 'translateY(1px) scale(.97)', offset: 0.75 }, { transform: 'none' }],
+                  { duration: 320, easing: 'ease-out' },
+                )
+              }}
               className={({ isActive }) =>
                 cn(
                   'flex min-h-14 flex-col items-center justify-center gap-1 text-xs transition-colors duration-200 active:scale-95',
@@ -41,7 +50,7 @@ export function TabBar({ tools }: { tools: readonly ToolDefinition[] }) {
             >
               {({ isActive }) => (
                 <>
-                  <span className={cn('flex h-7 w-12 items-center justify-center', isActive && 'text-accent-ink')}>
+                  <span data-tab-icon className={cn('flex h-7 w-12 items-center justify-center', isActive && 'text-accent-ink')}>
                     <Icon size={20} strokeWidth={isActive ? 2 : 1.75} aria-hidden="true" />
                   </span>
                   {label}

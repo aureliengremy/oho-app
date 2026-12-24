@@ -1,3 +1,7 @@
+import { useEffect, useRef, useState } from 'react'
+import { fxLayer, prefersLessMotion, radial } from '@/core/celebrate/fx'
+import { haptic } from '@/core/lib/haptics'
+import { CountUp } from '@/core/ui/CountUp'
 import { ArrowRight, X } from 'lucide-react'
 import { useHousehold } from '@/core/household/useHousehold'
 import { ScreenHeader } from '@/core/layout/ScreenHeader'
@@ -22,6 +26,20 @@ function BalancesView({ book, data }: { book: Book; data: ExpensesData }) {
   const { members, memberById } = useHousehold()
   const balance = balances(data, book.id, members.map((m) => m.profile.id))
   const transfers = suggestTransfers(balance)
+  // Un remboursement vient de remettre les comptes à zéro sous nos yeux : « Quittes ! » et des pièces (C8).
+  const settled = transfers.length === 0
+  const wasSettled = useRef(settled)
+  const [justSettled, setJustSettled] = useState(false)
+  const settledPill = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (settled && !wasSettled.current) {
+      setJustSettled(true)
+      const pill = settledPill.current?.getBoundingClientRect()
+      if (pill && !prefersLessMotion()) radial(fxLayer(), pill.left + pill.width / 2, pill.top + 10, 10, ['🪙', '🪙', '✨'], { gravity: 160, min: 60, max: 130, s0: 16, s1: 24 })
+      haptic([20, 40, 20])
+    }
+    wasSettled.current = settled
+  }, [settled])
   const { paid } = totals(data, book.id, null)
   const max = Math.max(1, ...[...balance.values()].map(Math.abs))
   const member = (id: string) => memberById(id)
@@ -86,7 +104,7 @@ function BalancesView({ book, data }: { book: Book; data: ExpensesData }) {
       </section>
 
       {transfers.length === 0 ? (
-        <div className="group mx-5 flex items-center gap-3 rounded-lg bg-ok-tint p-4">
+        <div className={cn('group mx-5 flex items-center gap-3 rounded-lg bg-ok-tint p-4', justSettled && 'oho-pop')}>
           <span className="flex transition-transform duration-200 group-hover:-translate-y-0.5" aria-hidden="true">
             {members.slice(0, 2).map((m, i) => (
               <Avatar
@@ -101,7 +119,9 @@ function BalancesView({ book, data }: { book: Book; data: ExpensesData }) {
             ))}
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <Pill tone="ok" className="self-start bg-surface">Quittes</Pill>
+            <span ref={settledPill} className="self-start">
+              <Pill tone="ok" className="bg-surface">{justSettled ? 'Quittes !' : 'Quittes'}</Pill>
+            </span>
             <p className="text-sm text-ink-2">Vous êtes quittes sur ce carnet. Personne ne doit rien à personne.</p>
           </span>
         </div>
@@ -112,7 +132,9 @@ function BalancesView({ book, data }: { book: Book; data: ExpensesData }) {
             <p className="flex items-center gap-2 text-ink">
               {name(t.from)} <ArrowRight size={16} aria-label="rembourse" /> {name(t.to)}
             </p>
-            <p className="font-display text-3xl font-semibold text-ink tabular-nums">{formatCents(t.cents, book.currency)}</p>
+            <p className="font-display text-3xl font-semibold text-ink tabular-nums">
+              <CountUp value={t.cents} format={(c) => formatCents(c, book.currency)} />
+            </p>
             <p className="text-sm text-ink-2">Par Interac ou comptant, hors de l’app.</p>
             <Button onClick={() => settle(book.id, t.from, t.to, t.cents)}>Marquer comme remboursé</Button>
           </section>

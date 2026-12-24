@@ -62,7 +62,7 @@ begin
     perform tests.login('auriane@example.com');
     perform public.register_push('https://push.example.com/auriane-iphone', repeat('k', 40), repeat('a', 16));
     perform tests.login('aurelien@example.com');
-    perform tests.throws(format('insert into public.nudge (household_id, to_user, sign) values (%L, %L, ''bisou'')', tests.hh(), v_an), '23514', 'quatre signes seulement');
+    perform tests.throws(format('insert into public.nudge (household_id, to_user, sign) values (%L, %L, ''bisou'')', tests.hh(), v_an), '23514', 'signes fixes seulement');
     insert into public.nudge (household_id, to_user, sign) values (tests.hh(), v_an, 'thinking');
     perform tests.throws(format('insert into public.nudge (household_id, to_user, sign) values (%L, %L, ''hug'')', tests.hh(), v_an), 'P0001', 'un par minute');
     perform tests.throws(format('insert into public.nudge (household_id, from_user, to_user, sign) values (%L, %L, %L, ''hug'')', tests.hh(), v_an, v_al), '42501', 'pas au nom de l''autre');
@@ -94,7 +94,42 @@ begin
     raise exception 'annuler' using errcode = 'OHO01';
   exception when sqlstate 'OHO01' then null;
   end;
-  perform tests.ok('clin d''œil : quatre signes, un par minute, lu par ses deux bouts, push immédiat');
+  perform tests.ok('clin d''œil : signes fixes, un par minute, lu par ses deux bouts, push immédiat');
+end $$;
+
+-- Lot 21 : nouveaux signes, version XXL, pensée croisée.
+do $$
+declare
+  v_al uuid := tests.user_id('aurelien@example.com');
+  v_an uuid := tests.user_id('auriane@example.com');
+begin
+  begin
+    perform tests.login('auriane@example.com');
+    perform public.register_push('https://push.example.com/auriane-iphone', repeat('k', 40), repeat('a', 16));
+    perform tests.login('aurelien@example.com');
+    perform public.register_push('https://push.example.com/aurelien-android', repeat('k', 40), repeat('a', 16));
+    perform tests.throws(format('insert into public.nudge (household_id, to_user, sign) values (%L, %L, ''nap'')', tests.hh(), v_an), '23514', 'signe inconnu refusé');
+    insert into public.nudge (household_id, to_user, sign, big) values (tests.hh(), v_an, 'kiss', true);
+    perform tests.assert((select not crossed from public.nudge where from_user = v_al), 'premier signe : pas croisé');
+    perform tests.login('auriane@example.com');
+    insert into public.nudge (household_id, to_user, sign, crossed) values (tests.hh(), v_al, 'night', false);
+    perform tests.assert((select crossed from public.nudge where from_user = v_an), 'réponse dans la minute : pensée croisée');
+    perform tests.throws('update public.nudge set big = false where to_user = auth.uid()', '42501', 'XXL ne change pas');
+    reset role;
+    perform tests.assert((select labels from public.push_digest where tool_key = 'nudge' and user_id = v_an) = array['kiss:gros'], 'push : bisou XXL');
+    perform tests.assert((select labels from public.push_digest where tool_key = 'nudge' and user_id = v_al) = array['night:croise'], 'push : bonne nuit croisée');
+    -- Plus d'une minute après : pas croisé.
+    delete from public.push_digest;
+    set local session_replication_role = replica;
+    update public.nudge set created_at = now() - interval '2 minutes';
+    set local session_replication_role = origin;
+    perform tests.login('aurelien@example.com');
+    insert into public.nudge (household_id, to_user, sign) values (tests.hh(), v_an, 'courage');
+    perform tests.assert((select not crossed from public.nudge where sign = 'courage'), 'trop tard : pas croisé');
+    raise exception 'annuler' using errcode = 'OHO01';
+  exception when sqlstate 'OHO01' then null;
+  end;
+  perform tests.ok('clin d''œil : huit signes, version XXL, pensée croisée dans la minute');
 end $$;
 
 do $$

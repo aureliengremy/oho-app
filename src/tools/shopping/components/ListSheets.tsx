@@ -67,7 +67,7 @@ function ListOptions({ list, onClose, onRemoved }: { list: ShoppingList; onClose
         </Button>
       </form>
       {/* replace : remplace l’entrée d’historique de la feuille, Retour revient à la liste. */}
-      <Link
+      <Link viewTransition
         to="/courses/rayons"
         replace
         className="flex min-h-12 items-center justify-between rounded-md bg-surface-2 px-4 font-semibold text-ink"
@@ -75,7 +75,7 @@ function ListOptions({ list, onClose, onRemoved }: { list: ShoppingList; onClose
         Ordre des rayons
         <ChevronRight size={20} className="text-ink-3" aria-hidden="true" />
       </Link>
-      <Link
+      <Link viewTransition
         to="/activite?outil=shopping"
         replace
         className="-mt-3 flex min-h-12 items-center justify-between rounded-md bg-surface-2 px-4 font-semibold text-ink"

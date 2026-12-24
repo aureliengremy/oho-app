@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { useBackDismiss } from '../hooks/useBackDismiss'
 import { cn } from '../lib/cn'
+import { haptic } from '../lib/haptics'
 
 /**
  * Feuille du bas (modale). Retour d'Android, Échap et un toucher sur le fond la ferment.
@@ -30,6 +31,7 @@ export function Sheet({
 
   useEffect(() => {
     if (!open) return
+    haptic(8)
     const opener = document.activeElement as HTMLElement | null
     const field = focusField ? panel.current?.querySelector<HTMLElement>('input, textarea, select') : null
     ;(field ?? panel.current)?.focus()

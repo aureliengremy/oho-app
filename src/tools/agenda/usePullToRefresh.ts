@@ -1,3 +1,4 @@
+import { haptic } from '@/core/lib/haptics'
 import { useEffect, useRef, useState } from 'react'
 
 /** Distance (après amortissement de moitié) qui déclenche le rechargement. */
@@ -22,7 +23,10 @@ export function usePullToRefresh(onRefresh: () => Promise<unknown>) {
     }
     const onMove = (e: TouchEvent) => {
       if (start.current === null) return
+      const before = distance.current
       distance.current = Math.max(0, Math.min(120, (e.touches[0].clientY - start.current) / 2))
+      // Un tapotement au moment où relâcher suffit (C10).
+      if (before < THRESHOLD && distance.current >= THRESHOLD) haptic(10)
       setPull(distance.current)
     }
     const onEnd = () => {

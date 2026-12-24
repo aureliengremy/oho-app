@@ -1,3 +1,4 @@
+import { CountUp } from '@/core/ui/CountUp'
 import { useHousehold } from '@/core/household/useHousehold'
 import { ScreenHeader } from '@/core/layout/ScreenHeader'
 import { cn } from '@/core/lib/cn'
@@ -59,7 +60,9 @@ function StatsView({ book, data }: { book: Book; data: ExpensesData }) {
           <dl className="flex gap-8 px-5">
             <div className="flex flex-col-reverse">
               <dt className="font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">Total</dt>
-              <dd className="font-display text-3xl font-semibold text-ink tabular-nums">{formatCents(total, book.currency)}</dd>
+              <dd className="font-display text-3xl font-semibold text-ink tabular-nums">
+                <CountUp value={total} format={(c) => formatCents(c, book.currency)} />
+              </dd>
             </div>
             {span > 0 ? (
               <div className="flex flex-col-reverse">

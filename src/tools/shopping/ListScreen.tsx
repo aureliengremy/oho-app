@@ -10,6 +10,7 @@ import { cn } from '@/core/lib/cn'
 import { relativeTime } from '@/core/lib/time'
 import { Button } from '@/core/ui/Button'
 import { Nazar } from '@/core/ui/Nazar'
+import { confettiShower } from '@/core/celebrate/fx'
 import { Skeleton } from '@/core/ui/Skeleton'
 import { Toast } from '@/core/ui/Toast'
 import { Avatar } from '@/core/ui/Avatar'
@@ -197,6 +198,13 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
   })()
   // Liste finie : tout est dans le panier. On dit qui l'a finie et combien chacun a pris.
   const finished = toBuy.length === 0 && cart.length > 0
+  // La liste vient d'être finie sous nos yeux (pas à l'ouverture) : une pluie de confettis (C9).
+  const wasFinished = useRef<boolean | null>(null)
+  useEffect(() => {
+    if (!data) return
+    if (wasFinished.current === false && finished) confettiShower()
+    wasFinished.current = finished
+  }, [finished, data])
   const finisher = lastChecked ? memberById(lastChecked.checked_by) : undefined
   const pair = members.slice(0, 2)
   // « Courses finies, dépense prête » : un simple lien vers Dépenses (aucun import entre outils).
@@ -232,7 +240,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
         className="flex items-end gap-5 overflow-x-auto border-b border-rule px-5 [mask-image:linear-gradient(to_right,black_85%,transparent)] pr-10"
       >
         {data.lists.map((l) => (
-          <Link
+          <Link viewTransition
             key={l.id}
             to={`/courses/liste/${l.id}`}
             replace
@@ -255,7 +263,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
           aria-label="Nouvelle liste"
           className="mb-0.5 flex size-11 flex-none items-center justify-center rounded-pill text-ink-3 hover:bg-surface-2"
         >
-          <Plus size={18} />
+          <Plus size={18} aria-hidden="true" className={cn('transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.3,1.4)]', creating && 'rotate-[135deg]')} />
         </button>
       </nav>
 
@@ -280,7 +288,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
       <div className="flex-1 pb-4">
         {toBuy.length === 0 ? (
           <div className="flex flex-col items-start px-5 pt-8 pb-6 text-left">
-            <Nazar className="mb-4 size-9" />
+            <Nazar follow className="mb-4 size-14" />
             <p className="font-mono text-[11px] tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
               {finished ? 'Liste finie' : 'Liste vide'}
             </p>
@@ -296,7 +304,7 @@ function ListView({ list, data }: { list: ShoppingList; data: ShoppingData }) {
                   : 'Ajoutez des articles avec le champ du bas, séparés par des virgules.'}
             </p>
             {finished && expensesOn ? (
-              <Link
+              <Link viewTransition
                 to={expenseLink}
                 className="mt-4 flex min-h-12 w-full items-center gap-3 rounded-lg border border-accent-ink/30 bg-accent-tint px-4 text-accent-ink"
               >

@@ -39,6 +39,9 @@ describe('les gestes entre vous deux', () => {
   it('clin d’œil : le dernier signe', () => {
     expect(gesture('nudge', { labels: ['thinking'] }).body).toBe('Aurélien pense à toi.')
     expect(gesture('nudge', { labels: ['thinking', 'hug'], item_count: 2 }).body).toBe('Aurélien t’envoie un câlin.')
+    expect(gesture('nudge', { labels: ['kiss:gros'] }).body).toBe('Aurélien t’envoie un GROS bisou.')
+    expect(gesture('nudge', { labels: ['night'] }).body).toBe('Aurélien te souhaite une bonne nuit.')
+    expect(gesture('nudge', { labels: ['miss:croise'] }).body).toBe('Tu manques à Aurélien. Vous avez pensé l’un à l’autre au même moment 💞')
   })
 
   it('jour de fête et début des courses', () => {

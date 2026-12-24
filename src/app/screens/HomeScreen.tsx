@@ -1,18 +1,20 @@
-import { lazy, Suspense, useCallback, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ActivityFeed } from '@/core/household/ActivityFeed'
 import { useHousehold } from '@/core/household/useHousehold'
 import { greeting } from '@/core/lib/time'
 import { Avatar } from '@/core/ui/Avatar'
+import { cn } from '@/core/lib/cn'
 import { ripple } from '@/core/ui/ripple'
 import { PartnerNews } from '@/core/household/PartnerNews'
 import { MemoryCard } from '@/core/memories/MemoryCard'
 import { NudgeBubble } from '@/core/nudge/NudgeBubble'
 import { NudgeSheet } from '@/core/nudge/NudgeSheet'
+import { celebrateCrossed, celebrateSign } from '@/core/nudge/celebrate'
+import { signOf } from '@/core/nudge/signs'
 import { useNudges } from '@/core/nudge/useNudges'
 import { MilestoneCard, TogetherLine } from '@/core/together/TogetherCards'
 import { Toast } from '@/core/ui/Toast'
-import { useLongPress } from '@/core/ui/useLongPress'
 import { activeTools, tools } from '@/tools/registry'
 
 // Les cartes d'accueil des outils (« Prochain projet »…). Leur code part dès le démarrage, en même
@@ -38,7 +40,15 @@ function SectionTitle({ children, count, action }: { children: string; count?: n
   )
 }
 
+/** La cascade d'arrivée ne se joue qu'à la première ouverture de l'accueil, pas à chaque retour sur l'onglet (C1). */
+let cascaded = false
+
 export function HomeScreen() {
+  const [cascade] = useState(() => {
+    const first = !cascaded
+    cascaded = true
+    return first
+  })
   const { household, activations, me, members } = useHousehold()
   const enabled = activeTools(activations)
   const firstName = me?.profile.display_name ?? ''
@@ -47,11 +57,12 @@ export function HomeScreen() {
   const [signing, setSigning] = useState(false)
   const [sent, setSent] = useState<string | null>(null)
   const closeSent = useCallback(() => setSent(null), [setSent])
-  // Appui long sur le duo d'avatars : un clin d'œil ; le toucher simple garde les Réglages.
-  const longPress = useLongPress(() => partner && setSigning(true))
+  // Le duo d'avatars : toucher l'autre ouvre les signes, toucher le sien ouvre les Réglages (B2).
+  const partnerAvatar = useRef<HTMLSpanElement>(null)
+  const myAvatar = useRef<HTMLSpanElement>(null)
 
   return (
-    <div className="flex flex-col gap-8 px-5 pt-[max(16px,env(safe-area-inset-top))] pb-8">
+    <div className={cn('flex flex-col gap-8 px-5 pt-[max(16px,env(safe-area-inset-top))] pb-8', cascade && 'oho-cascade')}>
       <header className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="truncate font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
@@ -73,41 +84,42 @@ export function HomeScreen() {
           ) : null}
           {partner ? <PartnerNews partner={partner} /> : null}
         </div>
-        {partner ? (
-          // Pour le clavier et les lecteurs d'écran, l'appui long a son bouton (visible au focus).
-          <button
-            type="button"
-            onClick={() => setSigning(true)}
-            className="sr-only focus:not-sr-only focus:min-h-11 focus:rounded-pill focus:bg-surface-2 focus:px-3 focus:text-sm focus:font-semibold focus:text-accent-ink"
-          >
-            Clin d’œil à {partner.profile.display_name}
-          </button>
-        ) : null}
-        <Link
-          to="/reglages"
-          className="flex min-h-11 touch-manipulation items-start justify-center rounded-pill select-none [-webkit-touch-callout:none]"
-          aria-label="Réglages"
-          {...longPress}
-        >
-          {/* Le duo : l'autre glisse derrière son propre avatar. */}
+        <div className="flex flex-none items-start">
           {partner ? (
-            <Avatar
-              name={partner.profile.display_name}
-              chosenInitials={partner.profile.initials}
-              emoji={partner.profile.avatar_emoji}
-              slot={partner.slot}
-              className="relative z-10 -mr-3.5 mt-6 ring-2 ring-surface"
-            />
+            <button
+              type="button"
+              onClick={() => setSigning(true)}
+              aria-label={`Clin d’œil à ${partner.profile.display_name}`}
+              className="relative z-10 -mr-5 mt-3.5 flex size-11 touch-manipulation items-center justify-center rounded-pill focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <span ref={partnerAvatar} className="inline-flex">
+                <Avatar
+                  name={partner.profile.display_name}
+                  chosenInitials={partner.profile.initials}
+                  emoji={partner.profile.avatar_emoji}
+                  slot={partner.slot}
+                  className="ring-2 ring-surface"
+                />
+              </span>
+              {/* Un petit cœur qui bat de temps en temps : on peut toucher. */}
+              <span aria-hidden="true" className="oho-hint absolute -bottom-0.5 -left-0.5 flex size-5 items-center justify-center rounded-full bg-surface text-[11px] shadow-sm">
+                💗
+              </span>
+            </button>
           ) : null}
-          <Avatar
-            name={firstName || '?'}
-            chosenInitials={me?.profile.initials}
-            emoji={me?.profile.avatar_emoji}
-            slot={me?.slot ?? 'other'}
-            size="lg"
-            className="ring-2 ring-surface"
-          />
-        </Link>
+          <Link viewTransition to="/reglages" aria-label="Réglages" className="flex min-h-11 min-w-11 touch-manipulation items-start justify-center rounded-pill">
+            <span ref={myAvatar} className="inline-flex">
+              <Avatar
+                name={firstName || '?'}
+                chosenInitials={me?.profile.initials}
+                emoji={me?.profile.avatar_emoji}
+                slot={me?.slot ?? 'other'}
+                size="lg"
+                className="ring-2 ring-surface"
+              />
+            </span>
+          </Link>
+        </div>
       </header>
 
       <MilestoneCard />
@@ -122,7 +134,7 @@ export function HomeScreen() {
           <ul id="outils" className="grid grid-cols-2 gap-3">
             {enabled.map(({ key, label, path, icon: Icon }) => (
               <li key={key}>
-                <Link
+                <Link viewTransition
                   to={path}
                   onPointerDown={ripple}
                   className="oho-ripple flex min-h-24 flex-col justify-between gap-3 rounded-lg bg-surface-2 p-4 text-accent-ink transition-[transform,background-color] duration-150 hover:bg-card focus-visible:outline-2 focus-visible:outline-accent active:scale-[.97] active:bg-card"
@@ -152,7 +164,7 @@ export function HomeScreen() {
       <section className="flex flex-col gap-2">
         <SectionTitle
           action={
-            <Link to="/activite" className="-mx-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-ink">
+            <Link viewTransition to="/activite" className="-mx-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-ink">
               Tout voir
             </Link>
           }
@@ -167,9 +179,16 @@ export function HomeScreen() {
           open={signing}
           partnerName={partner.profile.display_name}
           onClose={() => setSigning(false)}
-          onSend={async (sign) => {
-            const result = await nudges.send(sign)
-            if (result === 'ok') setSent(`Clin d’œil envoyé à ${partner.profile.display_name}`)
+          onSend={async (sign, big) => {
+            const result = await nudges.send(sign, big)
+            if (result === 'ok' || result === 'crossed') {
+              // La feuille descend, puis la fête (B1) ; une pensée croisée a sa double explosion (B8).
+              window.setTimeout(() => {
+                if (result === 'crossed') celebrateCrossed()
+                else celebrateSign(sign, big, { partner: partnerAvatar.current, me: myAvatar.current })
+              }, 220)
+              setSent(signOf(sign).sent(partner.profile.display_name, big))
+            }
             return result
           }}
         />
