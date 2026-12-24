@@ -1,4 +1,3 @@
-import { House } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router'
 import { cn } from '../lib/cn'
 import type { ToolDefinition } from '@/tools/registry'
@@ -9,7 +8,7 @@ import type { ToolDefinition } from '@/tools/registry'
  * est réduit) ; les icônes inactives sont un peu plus fines et l'onglet actif passe à l'encre.
  */
 export function TabBar({ tools }: { tools: readonly ToolDefinition[] }) {
-  const items = [{ path: '/', label: 'Accueil', icon: House }, ...tools]
+  const items = [{ path: '/', label: 'Accueil', emoji: '🏠' }, ...tools]
   const { pathname } = useLocation()
   const active = items.findIndex(({ path }) => (path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`)))
   return (
@@ -27,7 +26,7 @@ export function TabBar({ tools }: { tools: readonly ToolDefinition[] }) {
             <span className="h-7 w-12 rounded-pill bg-accent-tint" />
           </span>
         ) : null}
-        {items.map(({ path, label, icon: Icon }) => (
+        {items.map(({ path, label, emoji }) => (
           <li key={path} className="relative flex-1">
             <NavLink
               to={path}
@@ -44,14 +43,19 @@ export function TabBar({ tools }: { tools: readonly ToolDefinition[] }) {
               className={({ isActive }) =>
                 cn(
                   'flex min-h-14 flex-col items-center justify-center gap-1 text-xs transition-colors duration-200 active:scale-95',
-                  isActive ? 'font-semibold text-ink' : 'text-ink-3',
+                  isActive ? 'font-semibold text-accent-ink' : 'text-ink-3',
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <span data-tab-icon className={cn('flex h-7 w-12 items-center justify-center', isActive && 'text-accent-ink')}>
-                    <Icon size={20} strokeWidth={isActive ? 2 : 1.75} aria-hidden="true" />
+                  <span data-tab-icon className="flex h-7 w-12 items-center justify-center">
+                    <span
+                      aria-hidden="true"
+                      className={cn('text-xl leading-none transition-[transform,opacity] duration-200', isActive ? 'scale-110' : 'opacity-80')}
+                    >
+                      {emoji}
+                    </span>
                   </span>
                   {label}
                 </>

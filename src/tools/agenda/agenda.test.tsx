@@ -40,7 +40,7 @@ describe('agenda', () => {
   it('prend la place de Voyages dans la barre du bas', async () => {
     renderApp(withAgenda(), '/')
     const nav = await screen.findByRole('navigation', { name: 'Navigation principale' })
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Courses', 'Agenda', 'À regarder', 'Dépenses'])
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['🏠Accueil', '🛒Courses', '📅Agenda', '🎬À regarder', '💶Dépenses'])
     // Projets reste dans la grille de l'accueil.
     expect(screen.getByRole('link', { name: 'Projets' })).toHaveAttribute('href', '/projets')
   })

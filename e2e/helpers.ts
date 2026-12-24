@@ -44,6 +44,16 @@ export async function expectUsable(page: Page) {
   // label-content-name-mismatch (2.5.3) est une règle expérimentale d'axe : elle refuse « Modifier Lait »
   // sur une ligne qui affiche aussi la quantité et l'auteur, et « Réglages » sur l'avatar AL. Le nom
   // accessible contient bien le titre affiché, ce qui suffit à la commande vocale.
+  // Attendre la fin des animations d'arrivée (cascade de l'accueil, lot 21) : axe mesurerait sinon
+  // le contraste d'un texte encore à demi transparent. Les animations sans fin (pulsations) sont ignorées.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity))
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  )
   const axe = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .disableRules(['label-content-name-mismatch'])
