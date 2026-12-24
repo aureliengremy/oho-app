@@ -1,3 +1,4 @@
+import { CountUp } from '@/core/ui/CountUp'
 import { useState } from 'react'
 import { BarChart3, Plus, Settings2, Wallet } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
@@ -53,7 +54,7 @@ function BookView({ book, data }: { book: Book; data: ExpensesData }) {
         actions={
           <>
             <LiveBadge />
-            <Link to={`/depenses/${book.id}/stats`} aria-label="Statistiques du carnet" className={iconButton}>
+            <Link viewTransition to={`/depenses/${book.id}/stats`} aria-label="Statistiques du carnet" className={iconButton}>
               <BarChart3 size={20} />
             </Link>
             <button type="button" onClick={() => setSheet('edit')} aria-label="Réglages du carnet" className={iconButton}>
@@ -66,7 +67,7 @@ function BookView({ book, data }: { book: Book; data: ExpensesData }) {
 
       <nav aria-label="Carnets" className="flex gap-2 overflow-x-auto px-5 pt-1 pb-3">
         {data.books.map((b) => (
-          <Link
+          <Link viewTransition
             key={b.id}
             to={`/depenses/${b.id}`}
             replace
@@ -84,7 +85,7 @@ function BookView({ book, data }: { book: Book; data: ExpensesData }) {
         </button>
       </nav>
 
-      <Link to={`/depenses/${book.id}/soldes`} className="mx-5 flex flex-col gap-1 rounded-lg bg-surface-2 px-4 py-3" aria-label={`${sentence}. Voir qui doit quoi`}>
+      <Link viewTransition to={`/depenses/${book.id}/soldes`} className="mx-5 flex flex-col gap-1 rounded-lg bg-surface-2 px-4 py-3" aria-label={`${sentence}. Voir qui doit quoi`}>
         <span className="flex items-center gap-2" aria-hidden="true">
           <span className="flex-1 font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">Solde · en {book.currency}</span>
           {state.kind === 'even' ? <Pill tone="ok">Équilibré</Pill> : state.kind === 'owed' ? <Pill tone="ok">À recevoir</Pill> : <Pill tone="warn">À rembourser</Pill>}
@@ -93,8 +94,8 @@ function BookView({ book, data }: { book: Book; data: ExpensesData }) {
           {sentence}
         </span>
         <span className="text-sm text-ink-2">
-          Total <b className="font-mono font-semibold tabular-nums">{formatCents(total, book.currency)}</b> · ta part{' '}
-          <b className="font-mono font-semibold tabular-nums">{formatCents(mine, book.currency)}</b>
+          Total <b className="font-mono font-semibold tabular-nums"><CountUp value={total} format={(c) => formatCents(c, book.currency)} /></b> · ta part{' '}
+          <b className="font-mono font-semibold tabular-nums"><CountUp value={mine} format={(c) => formatCents(c, book.currency)} /></b>
         </span>
       </Link>
 
@@ -136,7 +137,7 @@ function BookView({ book, data }: { book: Book; data: ExpensesData }) {
       )}
 
       <div className="fixed right-5 bottom-[calc(72px+env(safe-area-inset-bottom))] z-10">
-        <Link
+        <Link viewTransition
           to={`/depenses/${book.id}/depense/nouvelle`}
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-pill bg-accent-ink px-5 font-semibold text-surface shadow-lg hover:opacity-90"
         >

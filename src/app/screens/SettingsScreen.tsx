@@ -14,6 +14,7 @@ import { initials } from '@/core/ui/initials'
 import { Button } from '@/core/ui/Button'
 import { tools, type ToolDefinition } from '@/tools/registry'
 import { NotificationsSection } from './NotificationsSection'
+import { haptic, setVibrations, vibrationsOn } from '@/core/lib/haptics'
 import { StorySection } from './StorySection'
 
 const themes: { value: ThemePreference; label: string }[] = [
@@ -52,6 +53,7 @@ export function SettingsScreen() {
               </button>
             ))}
           </div>
+          <VibrationsSwitch />
         </section>
 
         <section className="flex flex-col gap-3">
@@ -82,7 +84,7 @@ export function SettingsScreen() {
 
         <ToolsSection />
 
-        <Link to="/etat" className="flex min-h-14 items-center gap-3 rounded-lg bg-surface-2 px-4">
+        <Link viewTransition to="/etat" className="flex min-h-14 items-center gap-3 rounded-lg bg-surface-2 px-4">
           <Activity size={20} aria-hidden="true" className="text-accent-ink" />
           <span className="flex-1 font-semibold text-ink">État du système et sauvegardes</span>
           <ChevronRight size={18} aria-hidden="true" className="text-ink-3" />
@@ -272,5 +274,29 @@ function ToolsSection() {
         </p>
       ) : null}
     </section>
+  )
+}
+
+/** Les petites vibrations (Android) : un interrupteur pour ce téléphone (lot 21, C10). */
+function VibrationsSwitch() {
+  const [on, setOn] = useState(vibrationsOn)
+  return (
+    <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg bg-surface-2 px-4">
+      <span className="flex flex-1 flex-col">
+        <span className="font-semibold text-ink">Vibrations</span>
+        <span className="text-sm text-ink-3">Un léger tapotement quand on coche ou envoie un clin d’œil (Android).</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={on}
+        onChange={(e) => {
+          setVibrations(e.target.checked)
+          setOn(e.target.checked)
+          if (e.target.checked) haptic(15)
+        }}
+        className="size-6 flex-none accent-[var(--accent-ink)]"
+      />
+    </label>
   )
 }

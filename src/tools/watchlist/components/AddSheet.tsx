@@ -1,3 +1,4 @@
+import { flyTo } from '@/core/celebrate/fx'
 import { useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
 import { useNavigate } from 'react-router'
@@ -52,11 +53,14 @@ function AddForm({ onDone }: { onDone: () => void }) {
     navigate(`/a-regarder/${id}`)
   }
 
-  const fromTmdb = async (result: SearchResult) => {
+  const fromTmdb = async (result: SearchResult, poster?: Element | null) => {
     setAdding(result.external_id)
     setProblem(null)
     try {
-      done(await addFromTmdb(result, platformId || null))
+      const id = await addFromTmdb(result, platformId || null)
+      // L'affiche saute vers l'onglet « À regarder » (C5).
+      flyTo(poster, 'nav a[href="/a-regarder"] [data-tab-icon]')
+      done(id)
     } catch (cause) {
       setProblem(cause instanceof Error ? cause.message : 'Le titre n’a pas été ajouté.')
       setAdding(null)
@@ -121,7 +125,7 @@ function AddForm({ onDone }: { onDone: () => void }) {
                       variant="ghost"
                       className="min-h-11 px-3 text-sm"
                       disabled={adding !== null}
-                      onClick={() => fromTmdb(r)}
+                      onClick={(e) => fromTmdb(r, e.currentTarget.closest('li')?.firstElementChild)}
                       aria-label={`Ajouter ${r.title}`}
                     >
                       {adding === r.external_id ? 'Ajout…' : 'Ajouter'}

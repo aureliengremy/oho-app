@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { confettiShower } from '../celebrate/fx'
 import { Link } from 'react-router'
 import { useHousehold } from '../household/useHousehold'
 import { isoDay } from '../lib/day'
@@ -21,6 +22,15 @@ export function MilestoneCard() {
   const today = isoDay()
   const [hidden, setHidden] = useState(() => localStorage.getItem(hiddenKey(household.id, today)) === '1')
   const label = milestone(household.together_since, today)
+  // Le jour J, une pluie de confettis tombe une fois (C9).
+  useEffect(() => {
+    if (!label || hidden) return
+    const key = `oho:fete-confettis:${household.id}:${today}`
+    if (localStorage.getItem(key) === '1') return
+    localStorage.setItem(key, '1')
+    const t = window.setTimeout(confettiShower, 500)
+    return () => window.clearTimeout(t)
+  }, [label, hidden, household.id, today])
   if (!label || hidden) return null
   const trips = activations.some((a) => a.tool_key === 'trips' && a.enabled)
 
@@ -33,7 +43,7 @@ export function MilestoneCard() {
       </h2>
       <div className="flex flex-wrap gap-2">
         {trips ? (
-          <Link to="/projets?statut=done" className="inline-flex min-h-11 items-center rounded-pill bg-accent-ink px-4 text-sm font-semibold text-surface">
+          <Link viewTransition to="/projets?statut=done" className="inline-flex min-h-11 items-center rounded-pill bg-accent-ink px-4 text-sm font-semibold text-surface">
             Revoir nos souvenirs
           </Link>
         ) : null}

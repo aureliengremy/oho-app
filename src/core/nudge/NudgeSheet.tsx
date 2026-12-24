@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { cn } from '../lib/cn'
+import { haptic } from '../lib/haptics'
 import { Sheet } from '../ui/Sheet'
 import { newSigns, signs, type SignKey } from './signs'
 
@@ -61,7 +62,7 @@ export function NudgeSheet({
                 setHolding(s.key)
                 timer.current = window.setTimeout(() => {
                   armed.current = s.key
-                  navigator.vibrate?.(15)
+                  haptic(15)
                 }, HOLD_MS)
               }}
               onPointerUp={() => {

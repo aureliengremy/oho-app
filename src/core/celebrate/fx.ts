@@ -256,3 +256,31 @@ export function confettiShower() {
   confetti(layer, w * 0.2, -10, 22)
   confetti(layer, w * 0.8, -10, 22, { spread: 300 })
 }
+
+/**
+ * Une copie de `from` saute en arc jusqu'à la cible (une icône d'onglet, par sélecteur), qui fait « pop » à
+ * l'arrivée : on voit où est parti ce qu'on vient d'ajouter (C5).
+ */
+export function flyTo(from: Element | null | undefined, targetSelector: string) {
+  const target = document.querySelector<HTMLElement>(targetSelector)
+  if (!from || !target || prefersLessMotion() || typeof target.animate !== 'function') return
+  const a = from.getBoundingClientRect()
+  const b = target.getBoundingClientRect()
+  const clone = from.cloneNode(true) as HTMLElement
+  Object.assign(clone.style, { position: 'fixed', left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, margin: '0', zIndex: '60', pointerEvents: 'none' })
+  clone.setAttribute('aria-hidden', 'true')
+  fxLayer().appendChild(clone)
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2)
+  const dy = b.top + b.height / 2 - (a.top + a.height / 2)
+  clone.animate(
+    [
+      { transform: 'none', opacity: 1 },
+      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 90}px) scale(.7) rotate(-8deg)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.2) rotate(6deg)`, opacity: 0.6 },
+    ],
+    { duration: 650, easing: 'cubic-bezier(.4,0,.6,1)' },
+  ).onfinish = () => {
+    clone.remove()
+    target.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: 350, easing: 'cubic-bezier(.2,.8,.3,1.4)' })
+  }
+}

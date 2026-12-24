@@ -4,6 +4,7 @@ import { ActivityFeed } from '@/core/household/ActivityFeed'
 import { useHousehold } from '@/core/household/useHousehold'
 import { greeting } from '@/core/lib/time'
 import { Avatar } from '@/core/ui/Avatar'
+import { cn } from '@/core/lib/cn'
 import { ripple } from '@/core/ui/ripple'
 import { PartnerNews } from '@/core/household/PartnerNews'
 import { MemoryCard } from '@/core/memories/MemoryCard'
@@ -39,7 +40,15 @@ function SectionTitle({ children, count, action }: { children: string; count?: n
   )
 }
 
+/** La cascade d'arrivée ne se joue qu'à la première ouverture de l'accueil, pas à chaque retour sur l'onglet (C1). */
+let cascaded = false
+
 export function HomeScreen() {
+  const [cascade] = useState(() => {
+    const first = !cascaded
+    cascaded = true
+    return first
+  })
   const { household, activations, me, members } = useHousehold()
   const enabled = activeTools(activations)
   const firstName = me?.profile.display_name ?? ''
@@ -53,7 +62,7 @@ export function HomeScreen() {
   const myAvatar = useRef<HTMLSpanElement>(null)
 
   return (
-    <div className="flex flex-col gap-8 px-5 pt-[max(16px,env(safe-area-inset-top))] pb-8">
+    <div className={cn('flex flex-col gap-8 px-5 pt-[max(16px,env(safe-area-inset-top))] pb-8', cascade && 'oho-cascade')}>
       <header className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="truncate font-mono text-xs tracking-[var(--ls-eyebrow)] uppercase text-ink-3">
@@ -98,7 +107,7 @@ export function HomeScreen() {
               </span>
             </button>
           ) : null}
-          <Link to="/reglages" aria-label="Réglages" className="flex min-h-11 min-w-11 touch-manipulation items-start justify-center rounded-pill">
+          <Link viewTransition to="/reglages" aria-label="Réglages" className="flex min-h-11 min-w-11 touch-manipulation items-start justify-center rounded-pill">
             <span ref={myAvatar} className="inline-flex">
               <Avatar
                 name={firstName || '?'}
@@ -125,7 +134,7 @@ export function HomeScreen() {
           <ul id="outils" className="grid grid-cols-2 gap-3">
             {enabled.map(({ key, label, path, icon: Icon }) => (
               <li key={key}>
-                <Link
+                <Link viewTransition
                   to={path}
                   onPointerDown={ripple}
                   className="oho-ripple flex min-h-24 flex-col justify-between gap-3 rounded-lg bg-surface-2 p-4 text-accent-ink transition-[transform,background-color] duration-150 hover:bg-card focus-visible:outline-2 focus-visible:outline-accent active:scale-[.97] active:bg-card"
@@ -155,7 +164,7 @@ export function HomeScreen() {
       <section className="flex flex-col gap-2">
         <SectionTitle
           action={
-            <Link to="/activite" className="-mx-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-ink">
+            <Link viewTransition to="/activite" className="-mx-2 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent-ink">
               Tout voir
             </Link>
           }

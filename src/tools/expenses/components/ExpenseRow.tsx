@@ -14,7 +14,7 @@ export function ExpenseRow({ expense, book }: { expense: Expense; book: Book }) 
   const converted = expense.currency !== book.currency ? formatCents(expense.book_amount_cents ?? 0, book.currency) : null
   return (
     <li>
-      <Link
+      <Link viewTransition
         to={`/depenses/${book.id}/depense/${expense.id}`}
         aria-label={`${expense.label}, ${amount}${converted ? ` (${converted})` : ''}, payé par ${name}`}
         className="flex min-h-16 items-center gap-3 py-2"

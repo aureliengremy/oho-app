@@ -1,4 +1,5 @@
 import { confetti, fxLayer, glow, particle, pop, prefersLessMotion, radial, rain, ring, rise, toward, twinkle } from '../celebrate/fx'
+import { haptic } from '../lib/haptics'
 import { signOf, type SignKey } from './signs'
 
 /** Le duo d'avatars de l'accueil, qui réagit pendant la fête (B5). */
@@ -11,11 +12,7 @@ const HEARTS = ['❤️', '💖', '💗', '💕', '💞', '💓']
 const T = 'translate(-50%,-50%) '
 
 function vibrate(pattern: readonly number[], big: boolean) {
-  try {
-    navigator.vibrate?.(big ? pattern.map((v) => Math.round(v * 1.6)) : [...pattern])
-  } catch {
-    // Certains navigateurs refusent sans geste récent : la fête continue sans vibrer.
-  }
+  haptic(big ? pattern.map((v) => Math.round(v * 1.6)) : pattern)
 }
 
 function center(el: HTMLElement | null) {

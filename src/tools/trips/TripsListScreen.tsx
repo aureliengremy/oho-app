@@ -50,7 +50,7 @@ export function TripsListScreen() {
       {data.trips.length > 0 ? (
         <nav aria-label="Filtrer par statut" className="flex gap-2 overflow-x-auto px-5 pt-1 pb-2">
           {filters.map((f) => (
-            <Link
+            <Link viewTransition
               key={f}
               to={f === 'all' ? '/projets' : `/projets?statut=${f}`}
               replace
@@ -92,7 +92,8 @@ export function TripsListScreen() {
 
       <div className="fixed right-5 bottom-[calc(72px+env(safe-area-inset-bottom))] z-10">
         <Button onClick={() => setCreating(true)} className="shadow-lg">
-          <Plus size={18} aria-hidden="true" />
+          {/* Le + tourne en × pendant que la feuille est ouverte (C6). */}
+          <Plus size={18} aria-hidden="true" className={cn('transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.3,1.4)]', creating && 'rotate-[135deg]')} />
           Projet
         </Button>
       </div>
@@ -115,7 +116,7 @@ function TripCard({ trip, today }: { trip: Trip; today: string }) {
   const hint = trip.status === 'ongoing' ? countdown(trip, today) : trip.status === 'planned' ? dDay(trip, today) : null
   return (
     <li>
-      <Link
+      <Link viewTransition
         to={`/projets/${trip.id}`}
         className="flex min-h-[72px] items-center gap-3 rounded-lg bg-surface-2 px-4 py-3 hover:bg-card focus-visible:outline-2 focus-visible:outline-accent"
       >

@@ -1,5 +1,6 @@
+import { Nazar } from '@/core/ui/Nazar'
 import { useState } from 'react'
-import { Dices, Moon, Plus, Settings2, Tv } from 'lucide-react'
+import { Dices, Moon, Plus, Settings2 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { useHousehold } from '@/core/household/useHousehold'
 import { ScreenHeader } from '@/core/layout/ScreenHeader'
@@ -84,7 +85,7 @@ export function WatchListScreen() {
         className="mb-2 flex items-end gap-5 overflow-x-auto border-b border-rule px-5 pr-10 [mask-image:linear-gradient(to_right,black_85%,transparent)]"
       >
         {statuses.map((s) => (
-          <Link
+          <Link viewTransition
             key={s}
             to={`/a-regarder?statut=${s}`}
             replace
@@ -101,7 +102,7 @@ export function WatchListScreen() {
             </sup>
           </Link>
         ))}
-        <Link
+        <Link viewTransition
           to={isTonight ? '/a-regarder' : '/a-regarder?soir=1'}
           replace
           aria-current={isTonight ? 'page' : undefined}
@@ -169,9 +170,7 @@ export function WatchListScreen() {
 
       {shown.length === 0 ? (
         <div className="flex flex-col items-center gap-3 px-8 py-10 text-center">
-          <span className="flex size-14 items-center justify-center rounded-[18px] bg-accent-tint text-accent-ink">
-            <Tv size={24} aria-hidden="true" />
-          </span>
+          <Nazar follow className="size-14" />
           <h2 className="font-display text-xl font-semibold text-ink">
             {isTonight ? 'Rien qui tienne ce soir' : data.items.length === 0 ? 'La liste est vide' : `Rien en « ${statusLabel[status]} »`}
           </h2>
@@ -195,7 +194,8 @@ export function WatchListScreen() {
           </Button>
         ) : null}
         <Button onClick={() => setSheet('add')} className="shadow-lg">
-          <Plus size={18} aria-hidden="true" />
+          {/* Le + tourne en × pendant que la feuille est ouverte (C6). */}
+          <Plus size={18} aria-hidden="true" className={cn('transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.3,1.4)]', sheet === 'add' && 'rotate-[135deg]')} />
           Titre
         </Button>
       </div>
@@ -217,7 +217,7 @@ function ItemCard({ item, data }: { item: WatchItem; data: WatchData }) {
   const detail = [progress ?? runtime, platform?.name].filter(Boolean).join(' · ')
   return (
     <li>
-      <Link
+      <Link viewTransition
         to={`/a-regarder/${item.id}`}
         aria-label={[item.title, kindLabel[item.kind], detail, suggester ? `proposé par ${suggester.profile.display_name}` : null].filter(Boolean).join(', ')}
         className="flex flex-col gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-accent">
