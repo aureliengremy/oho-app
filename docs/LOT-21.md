@@ -55,8 +55,18 @@
 - Les catégories et leurs mots sont dans `categories.ts` : en ajouter un ne demande ni migration ni réglage.
 
 ## Mise en prod (sur le Mac d'Aurélien)
-1. `scripts/prod-deployer.sh` : sauvegarde complète, puis `db push` (migration `20261224000100_signes_fete`), puis redéploiement des fonctions (dont `push-send`).
-2. Seulement ensuite, fusionner la PR (Vercel déploie le front).
+La migration n'existe que sur la branche tant que la PR n'est pas fusionnée : lancé sans argument, le script repasse sur `main` et ne l'appliquerait pas. Il prend maintenant la branche en argument :
+```
+cd ~/Documents/CODE/oho-app
+git fetch origin claude/project-thread-afe1hy
+git checkout claude/project-thread-afe1hy
+scripts/prod-deployer.sh claude/project-thread-afe1hy   # sauvegarde, db push, fonctions (dont push-send)
+```
+Puis fusionner la PR (Vercel déploie le front). La migration et le nouveau `push-send` marchent avec l'app actuelle : on peut les poser avant la fusion sans rien casser (l'app actuelle continue d'envoyer des signes normaux ; une pensée croisée marquée par la base s'y affiche comme un signe ordinaire).
+
+## Essayer avant la fusion
+- **Aperçu Vercel** (lien dans la PR) : il utilise sans doute la base de prod (variables Vercel communes). Tout s'y voit avec vos vraies données, et tout ce qu'on y fait est réel. Tant que la base n'est pas migrée, **l'envoi d'un clin d'œil échoue** (« Pas envoyé ») car la colonne `big` n'existe pas encore ; une fois migrée, les signes partent vraiment chez l'autre.
+- **En local, sans toucher la prod** : `npx supabase start`, `npx supabase db reset` (base de démo), puis `npm run dev -- --host`. Pour le téléphone sur le même Wi-Fi, mettre dans `.env.local` `VITE_SUPABASE_URL=http://<IP du Mac>:54321` et ouvrir `http://<IP du Mac>:5173` dans Chrome. L'agenda local reste vide sans `AGENDA_ICAL_URL` dans `supabase/functions/.env`.
 
 ## Démo manuelle
 1. Accueil : touche l'avatar d'Auriane, garde le doigt sur « Câlin » : l'anneau se referme, explosion XXL, le duo se serre.
