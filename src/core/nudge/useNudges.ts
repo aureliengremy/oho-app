@@ -39,10 +39,17 @@ export function useNudges() {
     },
   })
 
-  const send = async (sign: SignKey): Promise<'ok' | 'too-soon' | 'failed'> => {
+  /** Envoie un signe ; « crossed » : l'autre vous en avait envoyé un dans la minute (la base le dit). */
+  const send = async (sign: SignKey, big = false): Promise<'ok' | 'crossed' | 'too-soon' | 'failed'> => {
     if (!partner) return 'failed'
-    const { error } = await client.from('nudge').insert({ id: uuidv7(), household_id: household.id, from_user: myId, to_user: partner.profile.id, sign })
-    if (!error) return 'ok'
+    const { data, error } = await client
+      .from('nudge')
+      .insert({ id: uuidv7(), household_id: household.id, from_user: myId, to_user: partner.profile.id, sign, big })
+      .select('crossed')
+    if (!error) {
+      const row = (Array.isArray(data) ? data[0] : data) as { crossed?: boolean } | null
+      return row?.crossed ? 'crossed' : 'ok'
+    }
     return (error as { hint?: string }).hint === 'trop_tot' ? 'too-soon' : 'failed'
   }
 
