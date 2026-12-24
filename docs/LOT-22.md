@@ -10,6 +10,7 @@
 - Les réglages (Outils, Notifications) gardent les icônes au trait : la maquette ne les montrait pas, et ce sont des listes de réglages.
 - Les emojis sont décoratifs (`aria-hidden`) : les noms lus par les lecteurs d'écran ne changent pas.
 - Le dessin des emojis suit le téléphone (Apple sur iPhone, Google sur Android).
+- Tests de parcours : l'audit d'accessibilité attend la fin des animations d'arrivée (`e2e/helpers.ts`), sinon axe mesure des textes encore à demi transparents.
 
 ## Démo manuelle
 1. Ouvrir l'accueil : les tuiles et la barre du bas montrent les emojis.
