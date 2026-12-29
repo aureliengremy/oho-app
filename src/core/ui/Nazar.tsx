@@ -5,8 +5,8 @@ import { cn } from '../lib/cn'
 const REACH = 4
 
 /**
- * L'œil de nazar de l'icône, en petit motif : verre océan, blanc, anneau cobalt et iris bleu foncés (comme l'icône), pupille.
- * Dessiné avec les jetons, donc juste en clair comme en sombre. `blink` le fait cligner (chargement).
+ * L'œil de nazar de l'icône, en petit motif : anneau cobalt, blanc, iris bleu, pupille marine.
+ * Mêmes couleurs en clair et en sombre (jetons --nazar-*), comme l'icône. `blink` le fait cligner (chargement).
  * `follow` : l'iris regarde là où l'on pose ou glisse le doigt, la pupille se resserre au toucher, il revient
  * au centre quand on lâche, jette un coup d'œil de côté s'il reste seul, et cligne deux fois si on le touche
  * lui (écrans vides C7, accueil lot 23). Immobile si le téléphone demande moins d'animations.
@@ -109,11 +109,11 @@ export function Nazar({ className, blink = false, follow = false }: { className?
   return (
     <svg ref={svg} viewBox="0 0 48 48" className={cn('flex-none', className)} aria-hidden="true" onPointerDown={follow ? wink : undefined}>
       <circle cx="24" cy="24" r="23" fill="var(--nazar-ring)" />
-      <circle cx="24" cy="24" r="14.5" fill="var(--surface)" />
+      <circle cx="24" cy="24" r="14.5" fill="var(--nazar-white)" />
       <g ref={iris} style={{ transition: 'transform 120ms ease-out' }}>
         <circle cx="24" cy="24" r="10.5" fill="var(--nazar-iris)" />
-        <circle ref={pupil} cx="24" cy="24" r="6" fill="var(--ink)" style={{ transition: 'r 220ms ease-out' }} />
-        <circle cx="21.2" cy="21.2" r="1.6" fill="var(--surface)" opacity="0.7" />
+        <circle ref={pupil} cx="24" cy="24" r="6" fill="var(--nazar-pupil)" style={{ transition: 'r 220ms ease-out' }} />
+        <circle cx="21.2" cy="21.2" r="1.6" fill="var(--nazar-white)" opacity="0.7" />
       </g>
       {blink || follow ? <rect ref={lid} x="8" y="8" width="32" height="32" rx="16" fill="var(--nazar-ring)" className="oho-blink" /> : null}
     </svg>
