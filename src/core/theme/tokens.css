@@ -37,8 +37,9 @@
   --s2: #c9821b;
   --s3: #2a9a8a;
   --s4: #6a5acd;
-  /* Iris de l'œil de nazar, le bleu ciel de l'icône (design/icone/nazar.svg). */
-  --nazar-iris: #5cc6ee;
+  /* Œil de nazar : anneau cobalt et iris bleu, foncés comme l'icône (design/icone/nazar.svg). */
+  --nazar-ring: #12389f;
+  --nazar-iris: #1f86c9;
   /* Lot 21 : fête des clins d'œil, et couleurs de catégories de l'agenda (paires encre + fond). */
   --love: #c2255c;
   --love-tint: #fde4ec;
@@ -82,7 +83,8 @@
     --s2: #c98420;
     --s3: #21a07f;
     --s4: #8a7ae6;
-    --nazar-iris: #4fb8e4;
+    --nazar-ring: #2350c4;
+    --nazar-iris: #2b93d6;
     --love: #f58fb1;
     --love-tint: #3f1828;
     --sun: #f4b400;
@@ -124,7 +126,8 @@
   --s2: #c98420;
   --s3: #21a07f;
   --s4: #8a7ae6;
-  --nazar-iris: #4fb8e4;
+  --nazar-ring: #2350c4;
+  --nazar-iris: #2b93d6;
   --love: #f58fb1;
   --love-tint: #3f1828;
   --sun: #f4b400;
