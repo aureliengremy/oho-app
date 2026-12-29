@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { cn } from '../lib/cn'
 
 /**
- * L'œil de nazar de l'icône, en petit motif : verre océan, blanc, iris turquoise, pupille.
+ * L'œil de nazar de l'icône, en petit motif : verre océan, blanc, iris bleu ciel (comme l'icône), pupille.
  * Dessiné avec les jetons, donc juste en clair comme en sombre. `blink` le fait cligner (chargement).
  * `follow` : sur les écrans vides, l'iris regarde là où l'on pose le doigt et l'œil cligne de temps en temps (C7).
  */
@@ -39,7 +39,7 @@ export function Nazar({ className, blink = false, follow = false }: { className?
       <circle cx="24" cy="24" r="23" fill="var(--accent)" />
       <circle cx="24" cy="24" r="14.5" fill="var(--surface)" />
       <g ref={iris} style={{ transition: 'transform 120ms ease-out' }}>
-        <circle cx="24" cy="24" r="10.5" fill="color-mix(in srgb, var(--s3) 75%, var(--surface))" />
+        <circle cx="24" cy="24" r="10.5" fill="var(--nazar-iris)" />
         <circle cx="24" cy="24" r="6" fill="var(--ink)" />
         <circle cx="21.2" cy="21.2" r="1.6" fill="var(--surface)" opacity="0.7" />
       </g>
