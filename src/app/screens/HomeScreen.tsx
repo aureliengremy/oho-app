@@ -4,6 +4,7 @@ import { ActivityFeed } from '@/core/household/ActivityFeed'
 import { useHousehold } from '@/core/household/useHousehold'
 import { greeting } from '@/core/lib/time'
 import { Avatar } from '@/core/ui/Avatar'
+import { Nazar } from '@/core/ui/Nazar'
 import { cn } from '@/core/lib/cn'
 import { ripple } from '@/core/ui/ripple'
 import { PartnerNews } from '@/core/household/PartnerNews'
@@ -125,7 +126,10 @@ export function HomeScreen() {
       <MilestoneCard />
 
       <section className="flex flex-col gap-3" aria-labelledby="outils">
-        <SectionTitle count={enabled.length}>Outils</SectionTitle>
+        {/* L'œil de nazar au bout du filet : il regarde là où l'on touche (lot 23). */}
+        <SectionTitle count={enabled.length} action={<Nazar follow className="size-7" />}>
+          Outils
+        </SectionTitle>
         {enabled.length === 0 ? (
           <p className="rounded-lg bg-surface-2 px-4 py-4 text-ink-2">
             Aucun outil activé pour l’espace. Les outils s’activent dans les réglages de l’espace.
