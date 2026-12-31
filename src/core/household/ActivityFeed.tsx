@@ -85,8 +85,8 @@ export function ActivityFeed({ limit = 5, toolKey }: { limit?: number; toolKey?:
                       slot={actor?.slot ?? 'other'}
                     />
                   )}
-                  <div className="flex flex-1 flex-col">
-                    <p className="text-ink-2">
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <p className="text-ink-2 [overflow-wrap:anywhere]">
                       {followsSame ? (
                         <span className="sr-only">{name} </span>
                       ) : (
@@ -103,9 +103,11 @@ export function ActivityFeed({ limit = 5, toolKey }: { limit?: number; toolKey?:
                         ))
                       : null}
                   </div>
+                  {/* Largeur au contenu (« à l’instant » est plus long que « 14 h 05 ») : c'est le texte qui
+                      cède la place, jamais l'écran qui s'élargit. */}
                   <time
                     dateTime={entry.created_at}
-                    className="w-11 flex-none pt-0.5 text-right font-mono text-xs whitespace-nowrap tabular-nums text-ink-3"
+                    className="min-w-11 flex-none pt-0.5 text-right font-mono text-xs whitespace-nowrap tabular-nums text-ink-3"
                   >
                     {clockTime(entry.created_at)}
                   </time>

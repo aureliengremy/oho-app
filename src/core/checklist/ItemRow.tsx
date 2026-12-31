@@ -37,7 +37,7 @@ export function ItemRow({
   const checkedBy = checker ? (checker.profile.id === me?.profile.id ? 'par toi' : `par ${checker.profile.display_name}`) : null
   const quantity = formatQuantity(item.quantity)
   return (
-    <li className="grid min-h-[52px] grid-cols-[48px_1fr_auto] items-center gap-x-1 pr-4">
+    <li className="grid min-h-[52px] grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-1 pr-4">
       <button
         type="button"
         role="checkbox"
@@ -69,7 +69,7 @@ export function ItemRow({
         <span
           data-on={item.checked}
           className={cn(
-            'oho-strike self-start text-[16.5px] leading-snug',
+            'oho-strike max-w-full self-start text-[16.5px] leading-snug [overflow-wrap:anywhere]',
             item.checked ? 'text-ink-3' : 'text-ink',
           )}
         >

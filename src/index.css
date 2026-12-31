@@ -49,6 +49,15 @@ body,
   height: 100%;
 }
 
+/* L'écran ne défile jamais de côté : un texte trop long (« à l’instant », un nom de produit sans
+   espace…) ne doit pas élargir la page. `clip` plutôt que `hidden` pour garder les éléments
+   collants. Ce garde-fou ne remplace pas la correction à la source : le test « aucun écran ne
+   déborde » (e2e) mesure la page sans lui. */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background: var(--surface);
   color: var(--ink);

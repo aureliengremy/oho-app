@@ -34,7 +34,7 @@ export function IdeasTab({ trip, data }: { trip: Trip; data: TripsData }) {
     const author = memberById(idea.created_by)
     const detail = [idea.planned_date ? formatDateRange(idea.planned_date, null) : null, idea.note].filter(Boolean).join(' · ')
     return (
-      <li key={idea.id} className="grid min-h-[52px] grid-cols-[48px_1fr_auto] items-center gap-x-1 pr-4">
+      <li key={idea.id} className="grid min-h-[52px] grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-1 pr-4">
         <button
           type="button"
           role="checkbox"
@@ -58,7 +58,7 @@ export function IdeasTab({ trip, data }: { trip: Trip; data: TripsData }) {
           aria-label={`Modifier ${idea.title}`}
           className="flex min-h-11 min-w-0 flex-col justify-center py-1 text-left"
         >
-          <span className={cn('text-[16.5px] leading-snug', idea.done ? 'text-ink-3 line-through decoration-ink-4' : 'text-ink')}>
+          <span className={cn('text-[16.5px] leading-snug [overflow-wrap:anywhere]', idea.done ? 'text-ink-3 line-through decoration-ink-4' : 'text-ink')}>
             {idea.title}
           </span>
           {detail ? <span className="truncate text-sm text-ink-3">{detail}</span> : null}
