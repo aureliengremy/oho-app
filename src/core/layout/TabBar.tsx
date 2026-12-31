@@ -27,7 +27,7 @@ export function TabBar({ tools }: { tools: readonly ToolDefinition[] }) {
           </span>
         ) : null}
         {items.map(({ path, label, emoji }) => (
-          <li key={path} className="relative flex-1">
+          <li key={path} className="relative min-w-0 flex-1">
             <NavLink
               to={path}
               end={path === '/'}

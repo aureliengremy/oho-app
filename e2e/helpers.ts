@@ -61,6 +61,37 @@ export async function expectUsable(page: Page) {
   const violations = axe.violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
   expect(violations, 'violations axe').toEqual([])
   expect(await smallTargets(page), 'cibles de moins de 44 px').toEqual([])
+  expect(await widerThanScreen(page), 'éléments qui élargissent l’écran').toEqual([])
+}
+
+/**
+ * Ce qui dépasse à droite de l'écran et le ferait défiler de côté. On retire le garde-fou
+ * `overflow-x: clip` (index.css) le temps de mesurer : le test voit la page telle qu'elle est.
+ * Ce qui défile dans son propre bandeau (overflow auto) ou est rogné par son parent est ignoré.
+ */
+export function widerThanScreen(page: Page) {
+  return page.evaluate(() => {
+    const root = document.documentElement
+    const saved = [root.style.overflowX, document.body.style.overflowX]
+    root.style.overflowX = document.body.style.overflowX = 'visible'
+    try {
+      const width = root.clientWidth
+      if (root.scrollWidth <= width + 1) return []
+      const clipped = (el: Element) => {
+        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement)
+          if (getComputedStyle(p).overflowX !== 'visible') return true
+        return false
+      }
+      return [...document.body.querySelectorAll('*')]
+        .filter((el) => el.getBoundingClientRect().right > width + 1 && !clipped(el))
+        .filter((el) => ![...el.children].some((c) => c.getBoundingClientRect().right > width + 1))
+        .map((el) => `${el.tagName.toLowerCase()} « ${(el.textContent ?? '').trim().slice(0, 40)} »`)
+        .slice(0, 10)
+        .concat(`(page de ${root.scrollWidth} px pour un écran de ${width} px)`)
+    } finally {
+      ;[root.style.overflowX, document.body.style.overflowX] = saved
+    }
+  })
 }
 
 /**

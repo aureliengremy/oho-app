@@ -68,7 +68,7 @@ export function GroupRow({
 
   return (
     <li>
-      <div className="grid min-h-[52px] grid-cols-[48px_1fr_auto] items-center gap-x-1 pr-2">
+      <div className="grid min-h-[52px] grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-1 pr-2">
         <button
           type="button"
           role="checkbox"
@@ -95,7 +95,7 @@ export function GroupRow({
         >
           <span
             data-on={finished}
-            className={cn('oho-strike self-start text-[16.5px] leading-snug font-semibold', finished ? 'text-ink-3' : 'text-ink')}
+            className={cn('oho-strike max-w-full self-start text-[16.5px] leading-snug [overflow-wrap:anywhere] font-semibold', finished ? 'text-ink-3' : 'text-ink')}
           >
             {group.label}
           </span>

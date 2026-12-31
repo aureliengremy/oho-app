@@ -23,7 +23,7 @@ export function PartnerNews({ partner }: { partner: Member }) {
   const entry = query.data
   if (!entry) return null
   return (
-    <p className="mt-2 flex items-center gap-2 self-start rounded-lg bg-surface-2 py-1 pr-3 pl-1 text-sm text-ink-2">
+    <p className="mt-2 flex max-w-full items-center gap-2 self-start rounded-lg bg-surface-2 py-1 pr-3 pl-1 text-sm text-ink-2">
       <Avatar
         name={partner.profile.display_name}
         chosenInitials={partner.profile.initials}
@@ -31,7 +31,7 @@ export function PartnerNews({ partner }: { partner: Member }) {
         slot={partner.slot}
         className="size-6 text-[9px]"
       />
-      <span className="min-w-0">
+      <span className="min-w-0 [overflow-wrap:anywhere]">
         <b className="font-semibold text-ink">{partner.profile.display_name}</b> {describeActivity(entry)} ·{' '}
         <span className="text-ink-3">{relativeTime(entry.created_at)}</span>
       </span>
