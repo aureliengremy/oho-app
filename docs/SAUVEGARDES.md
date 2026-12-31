@@ -45,6 +45,8 @@ Le script met `main` à jour, **sauvegarde d'abord** (et s'arrête si la sauvega
 
 Pour une sauvegarde seule : `scripts/prod-sauvegarder.sh`. Elle arrive déchiffrée dans `~/OhO-sauvegardes/<date>/`.
 
+Ne pas enchaîner à la main `scripts/prod-sauvegarder.sh` puis `npx supabase db push` en les collant ensemble dans le terminal : chaque ligne part même si la précédente a échoué. `prod-deployer.sh` s'arrête, lui, au premier échec. Si le déchiffrement échoue (« bad decrypt »), la phrase de passe tapée n'est pas celle du secret `BACKUP_PASSPHRASE` : l'archive chiffrée reste sur GitHub et dans `~/OhO-sauvegardes/`, et on peut la vérifier avec la commande de « Restaurer ».
+
 ## Restaurer
 
 À faire de préférence dans un **nouveau projet Supabase** (ou après avoir vidé les tables), jamais à l'aveugle sur la prod :

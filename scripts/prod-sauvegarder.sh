@@ -39,9 +39,27 @@ if [ -z "${OHO_BACKUP_PASSPHRASE:-}" ]; then
   echo
 fi
 export OHO_BACKUP_PASSPHRASE
-mkdir -p "$DEST/$name"
+mkdir -p "$DEST"
 cp "$archive" "$DEST/$name.tar.gz.enc"
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:OHO_BACKUP_PASSPHRASE -in "$archive" | tar -xzf - -C "$DEST/$name"
+chmod go-rwx "$DEST" "$DEST/$name.tar.gz.enc"
+# On déchiffre d'abord dans le dossier temporaire : une mauvaise phrase de passe ne laisse
+# ni dossier vide ni archive à moitié extraite, et le message dit quoi faire.
+if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:OHO_BACKUP_PASSPHRASE -in "$archive" -out "$tmp/archive.tar.gz" 2>/dev/null \
+  || ! mkdir -p "$tmp/x" || ! tar -xzf "$tmp/archive.tar.gz" -C "$tmp/x" 2>/dev/null; then
+  cat >&2 <<MSG
+
+ÉCHEC : la sauvegarde n'a pas pu être déchiffrée. La phrase de passe ne correspond
+sans doute pas au secret BACKUP_PASSPHRASE du dépôt.
+La sauvegarde elle-même est faite et chiffrée :
+  - sur GitHub (run $run, gardée 90 jours) ;
+  - sur ce Mac : $DEST/$name.tar.gz.enc
+Relance ce script avec la bonne phrase de passe pour la vérifier. Ne lance pas de
+migration tant que la sauvegarde n'est pas vérifiée.
+MSG
+  exit 1
+fi
+mkdir -p "$DEST/$name"
+cp -R "$tmp/x/." "$DEST/$name/"
 chmod -R go-rwx "$DEST"
 
 echo "Sauvegarde vérifiée et copiée : $DEST/$name"
